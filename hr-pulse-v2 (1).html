@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Human Resources Pulse — People Ops & TA Activity Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#141414; --navy-light:#2E2E2E;
+    --bg:#F1F3F8; --card-bg:#FFFFFF;
+    --amber:#A31E34; --amber-light:#F6E1E5; --amber-dark:#6E1424;
+    --teal:#23252B; --teal-light:#E7E8EA; --teal-dark:#101114;
+    --red:#C1233A; --red-light:#FBE4E3;
+    --green:#2E9E5B; --green-light:#E2F5E9;
+    --orange:#DB8A2C; --orange-light:#FBEBD6;
+    --purple:#6C4DBF; --purple-light:#EBE5FA;
+    --gray:#6B7280; --gray-light:#EEF0F4;
+    --text:#181F30; --text-muted:#666F82;
+    --border:#E3E6EE;
+    --sans:'Inter',system-ui,-apple-system,sans-serif;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;}
+  .app{max-width:1180px;margin:0 auto;padding:20px 20px 60px;}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:18px;}
+  .brand{display:flex;align-items:center;gap:11px;}
+  .brand-mark{height:40px;width:auto;flex-shrink:0;}
+  .brand h1{font-size:19px;margin:0;font-weight:800;letter-spacing:-0.02em;}
+  .brand p{margin:0;font-size:12px;color:var(--text-muted);}
+  .topbar-actions{display:flex;gap:8px;align-items:center;}
+  .icon-btn{width:36px;height:36px;border-radius:9px;border:1px solid var(--border);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--text-muted);}
+  .icon-btn:hover{background:var(--gray-light);}
+  .snap-btn{background:#fff;border:1px solid var(--border);border-radius:7px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;color:var(--text-muted);}
+  .snap-btn:hover{background:var(--gray-light);color:var(--text);}
+  .btn-primary{background:var(--navy);color:#fff;border:none;padding:9px 16px;border-radius:9px;font-weight:600;font-size:13.5px;cursor:pointer;font-family:var(--sans);display:flex;align-items:center;gap:6px;}
+  .btn-primary:hover{background:var(--navy-light);}
+  .role-pill{font-size:11px;font-weight:700;padding:4px 11px;border-radius:20px;background:var(--navy);color:#fff;text-transform:uppercase;letter-spacing:.03em;}
+  .role-pill.member{background:var(--teal-dark);}
+
+  .controls-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;}
+  .team-toggle{display:flex;background:#fff;border:1px solid var(--border);border-radius:11px;padding:4px;gap:4px;}
+  .team-toggle button{border:none;background:transparent;padding:9px 18px;border-radius:8px;font-weight:600;font-size:13.5px;cursor:pointer;font-family:var(--sans);color:var(--text-muted);transition:all .15s;}
+  .team-toggle button.active-po{background:var(--amber-light);color:var(--amber-dark);}
+  .team-toggle button.active-ta{background:var(--teal-light);color:var(--teal-dark);}
+  .view-tabs{display:flex;gap:4px;background:#fff;border:1px solid var(--border);border-radius:11px;padding:4px;flex-wrap:wrap;}
+  .view-tabs button{border:none;background:transparent;padding:8px 14px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-muted);font-family:var(--sans);}
+  .view-tabs button.active{background:var(--navy);color:#fff;}
+
+  .banner{background:var(--amber-light);border:1px solid #E8D3AC;color:var(--amber-dark);padding:10px 14px;border-radius:10px;font-size:12.5px;margin-bottom:16px;display:flex;justify-content:space-between;gap:10px;align-items:center;}
+  .banner button{background:none;border:1px solid var(--amber-dark);color:var(--amber-dark);border-radius:6px;padding:4px 9px;font-size:11.5px;cursor:pointer;font-weight:600;}
+  .banner.alert{background:var(--red-light);border-color:#EBBAB8;color:#7A2624;}
+  .banner.alert button{border-color:#7A2624;color:#7A2624;}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+  .stat-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
+  .stat-card .num{font-family:var(--mono);font-size:24px;font-weight:600;line-height:1;}
+  .stat-card .lbl{font-size:11.5px;color:var(--text-muted);margin-top:6px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+  .stat-card.risk .num{color:var(--red);}
+  .stat-card.ok .num{color:var(--green);}
+  .stat-card.warn .num{color:var(--orange);}
+
+  .resource-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;}
+  .rcard{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
+  .rcard-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .rcard-head .name{font-weight:700;font-size:14.5px;}
+  .badge{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.03em;}
+  .badge.updated{background:var(--green-light);color:var(--green);}
+  .badge.pending{background:var(--orange-light);color:var(--orange);}
+  .activity-row{display:flex;align-items:flex-start;gap:8px;padding:8px 0;font-size:12.5px;}
+  .activity-row + .activity-row{border-top:1px solid var(--border);}
+  .activity-row-wrap + .activity-row-wrap{border-top:1px solid var(--border);padding-top:8px;}
+  .comment-section{padding:0 0 8px;}
+  .comment-toggle{background:none;border:none;color:var(--navy);font-size:11px;font-weight:600;cursor:pointer;padding:2px 0;display:inline-flex;align-items:center;gap:5px;}
+  .needs-response-dot{width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block;}
+  .comment-thread{margin-top:6px;padding:10px 12px;background:var(--gray-light);border-radius:9px;display:flex;flex-direction:column;gap:8px;}
+  .comment-bubble{background:#fff;border-radius:8px;padding:7px 10px;font-size:12px;}
+  .comment-bubble.from-admin{border-left:3px solid var(--navy);}
+  .comment-bubble.from-member{border-left:3px solid var(--teal);}
+  .comment-bubble b{font-size:11.5px;}
+  .comment-time{font-size:10px;color:var(--text-muted);margin-left:6px;}
+  .comment-input-row{display:flex;gap:8px;align-items:flex-end;}
+  .comment-input-row textarea{flex:1;min-height:36px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;font-family:var(--sans);font-size:12px;resize:vertical;}
+  .comment-input-row button{white-space:nowrap;padding:7px 12px;font-size:12px;}
+  .activity-main{flex:1;min-width:0;}
+  .activity-task{font-weight:500;margin-bottom:3px;word-break:break-word;}
+  .activity-task-link{font-weight:600;margin-bottom:3px;word-break:break-word;color:var(--navy);text-decoration:underline;cursor:pointer;background:none;border:none;padding:0;text-align:left;font-family:var(--sans);font-size:inherit;display:block;}
+  .activity-task-link:hover{color:var(--amber);}
+  .ticket-no{font-size:10.5px;color:var(--text-muted);font-family:var(--mono);margin-right:5px;}
+  .needs-response-row{border-left:3px solid var(--red);background:var(--red-light);padding-left:9px;border-radius:0 8px 8px 0;}
+  .tags-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .chip{font-size:10px;font-weight:600;padding:2px 7px;border-radius:5px;background:var(--gray-light);color:var(--text-muted);white-space:nowrap;display:inline-flex;align-items:center;gap:4px;}
+  .chip.type-initiative{background:var(--purple-light);color:var(--purple);}
+  .chip.tat-overdue{background:var(--red-light);color:var(--red);}
+  .tat-edit{background:none;border:none;cursor:pointer;font-size:10px;padding:0;color:inherit;opacity:.7;}
+  .del-btn{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px;padding:0 2px;align-self:flex-start;}
+  .del-btn:hover{color:var(--red);}
+  .status-select{font-size:11px;font-weight:600;border-radius:6px;padding:3px 6px;border:1px solid var(--border);font-family:var(--sans);background:#fff;cursor:pointer;}
+  .status-select.st-completed{background:var(--green-light);color:var(--green);border-color:transparent;}
+  .status-select.st-in-progress{background:var(--gray-light);color:var(--text);border-color:transparent;}
+  .status-select.st-pending{background:var(--orange-light);color:var(--orange);border-color:transparent;}
+  .status-select.st-blocked{background:var(--red-light);color:var(--red);border-color:transparent;}
+  .empty-note{color:var(--text-muted);font-size:12px;padding:10px 0;font-style:italic;}
+  .quick-add-link{margin-top:10px;font-size:12px;font-weight:600;color:var(--navy);background:none;border:none;cursor:pointer;padding:0;}
+  .lock-note{font-size:11px;color:var(--text-muted);margin-top:2px;}
+
+  .panel{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:16px;}
+  .panel h3{margin:0 0 4px;font-size:15px;}
+  .panel .sub{font-size:12px;color:var(--text-muted);margin-bottom:14px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--text-muted);padding:8px 10px;border-bottom:1px solid var(--border);}
+  td{padding:9px 10px;border-bottom:1px solid var(--border);}
+  tr:last-child td{border-bottom:none;}
+  .bar-track{background:var(--gray-light);border-radius:5px;height:8px;width:100%;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:5px;}
+  .risk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+  .risk-list li{display:flex;gap:9px;align-items:flex-start;font-size:13px;padding:9px 11px;background:var(--red-light);border-radius:8px;color:#7A2624;}
+  .risk-list li.warn{background:var(--orange-light);color:#7A4E10;}
+  .risk-list .dot{margin-top:5px;width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0;}
+
+  .report-section h2{font-size:17px;margin:0 0 2px;}
+  .report-section .team-tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;margin-bottom:14px;}
+  .report-section.po .team-tag{background:var(--amber-light);color:var(--amber-dark);}
+  .report-section.ta .team-tag{background:var(--teal-light);color:var(--teal-dark);}
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}
+  .kpi{background:var(--gray-light);border-radius:9px;padding:11px 13px;}
+  .kpi .num{font-family:var(--mono);font-size:20px;font-weight:600;}
+  .kpi .lbl{font-size:10.5px;color:var(--text-muted);font-weight:600;text-transform:uppercase;}
+  .divider{height:1px;background:var(--border);margin:22px 0;}
+  .subhead{font-size:13px;font-weight:700;margin:16px 0 8px;}
+  .report-note{background:var(--gray-light);border-radius:9px;padding:12px 14px;font-size:12.5px;line-height:1.6;margin-bottom:8px;}
+  .report-note.needs-response-row{background:var(--red-light);}
+  .report-note b{display:block;font-size:12.5px;margin-bottom:3px;}
+
+  .overlay{position:fixed;inset:0;background:rgba(15,20,35,.5);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px;}
+  .modal{background:#fff;border-radius:14px;padding:22px;width:100%;max-width:440px;max-height:88vh;overflow-y:auto;}
+  .modal h3{margin:0 0 14px;font-size:16px;}
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:12px;font-weight:600;margin-bottom:5px;color:var(--text-muted);}
+  .field input,.field select,.field textarea{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-family:var(--sans);font-size:13.5px;background:#fbfbfd;}
+  .field input:disabled{background:var(--gray-light);color:var(--text-muted);}
+  .field textarea{resize:vertical;min-height:56px;}
+  .field-row{display:flex;gap:10px;}
+  .field-row .field{flex:1;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap;}
+  .btn-ghost{background:#fff;border:1px solid var(--border);padding:8px 15px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;font-family:var(--sans);}
+  .settings-block{margin-bottom:16px;}
+  .settings-block h4{font-size:12.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;}
+  .settings-block input{margin-bottom:7px;}
+  .add-resource-row{display:flex;gap:6px;margin-top:6px;}
+  .add-resource-row input{flex:1;}
+
+  .print-btn-wrap{display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px;}
+  .loading-note{text-align:center;color:var(--text-muted);padding:60px 0;font-size:13px;}
+
+  /* ROLE GATE */
+  .gate-wrap{max-width:520px;margin:60px auto;text-align:center;}
+  .gate-wrap h1{font-size:22px;margin-bottom:6px;}
+  .gate-wrap p{color:var(--text-muted);font-size:13.5px;margin-bottom:28px;}
+  .gate-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .gate-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:22px 16px;cursor:pointer;text-align:left;}
+  .gate-card:hover{border-color:var(--navy);}
+  .gate-card .icon{font-size:22px;margin-bottom:8px;}
+  .gate-card h3{margin:0 0 4px;font-size:15px;}
+  .gate-card p{margin:0;font-size:12px;color:var(--text-muted);}
+  .gate-panel{background:#fff;border:1px solid var(--border);border-radius:14px;padding:22px;text-align:left;margin-top:16px;}
+
+  @media print{
+    .no-print{display:none !important;}
+    body{background:#fff;}
+  }
+  @media(max-width:720px){
+    .stats{grid-template-columns:repeat(2,1fr);}
+    .kpi-row{grid-template-columns:repeat(2,1fr);}
+    .gate-cards{grid-template-columns:1fr;}
+    table{font-size:12px;}
+    th,td{padding:7px 6px;}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="loading-note">Loading Pulse…</div>
+</div>
+
+<script>
+const LOGO_DATA_URI = "data:image/png;base64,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";
+const TEAM_META = {
+  peopleOps: { label:'People Operations', short:'People Ops', accent:'var(--amber)', class:'po',
+    categories:['Payroll','Policy & Compliance','Employee Relations','Onboarding','Leave & Attendance','Benefits Administration','ERP','Exit / Offboarding','Audit & Documentation','General','Performance Appraisal','Grievance','Resignation Withdrawal','People Experience','Disciplinary Matters','Probation Evaluation','PIPs','Health Insurance - OPD','Health Insurance - IPD','Loan Request','HR Transformation'] },
+  ta: { label:'Talent Acquisition', short:'TA', accent:'var(--teal)', class:'ta',
+    categories:['Sourcing','Screening','Interview Coordination','Offer Processing','Client / Stakeholder Coordination','Onboarding Coordination','Employer Branding','Reporting & Analytics','Vendor / Agency Coordination','General / Admin'] }
+};
+const STATUSES = ['Pending','In Progress','Completed'];
+const PRIORITIES = ['Low','Normal','High','Urgent'];
+const TYPES = ['Task','Initiative'];
+const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+let STATE = {
+  config: null,
+  activities: [],
+  monthlyReports: [],
+  dailyClock: [],
+  loadError: false,
+  loading: true,
+  role: null, // null | 'admin' | 'member'
+  gateStep: 'pick', // pick | pin | member-pick
+  memberTeam: null, memberResourceId: null,
+  currentTeam: 'peopleOps',
+  currentView: 'today',
+  modal: null,
+  bannerDismissed: false,
+  reportMonth: null,
+  memberReportMonth: null,
+  pinError:false,
+  openThreads: new Set(),
+  productivityDate: null,
+  deletedActivityIds: new Set()
+};
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function nextTicketNo(){ return Math.max(0, ...STATE.activities.map(a=>a.ticketNo||0)) + 1; }
+function openTaskDetail(id){ STATE.modal = {type:'taskDetail', id}; render(); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function fmtDate(d){ return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+function fmtDateShort(d){ return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short'}); }
+function fmtDateTime(iso){ const d = new Date(iso); return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'}) + ' ' + d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
+function statusClass(s){ return 'st-'+s.toLowerCase().replace(/\s+/g,'-'); }
+function currentMonthStr(){ return todayStr().slice(0,7); }
+function defaultConfig(){
+  return {
+    peopleOps: [1,2,3,4,5].map(i=>({id:'po'+i, name:'People Ops Resource '+i})),
+    ta: [1,2,3,4,5].map(i=>({id:'ta'+i, name:'TA Resource '+i})),
+    weeklyOff: 0, // 0=Sunday
+    altSaturdayOff: false,
+    altSaturdayAnchor: null, // a known OFF Saturday, date string
+    adminPin: '1234',
+    setupGuideShown: false,
+    shiftStart: '18:00',
+    shiftEnd: '03:00',
+    breakMinutes: 60,
+    targetHours: 8
+  };
+}
+
+/* ---------- Storage (Supabase — standalone, no Claude account needed by anyone) ---------- */
+const SUPABASE_URL = "https://envwfxcaaqgrfpqssgmm.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVudndmeGNhYXFncmZwcXNzZ21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgyOTMyMzQsImV4cCI6MjEwMzg2OTIzNH0.-5kgoJoFCbCRZGD7Khg7jtUHQtDN2SZMeEa7gV93wk0";
+const SUPABASE_TABLE = "pulse_data";
+const SUPABASE_URL_BASE = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}`;
+const SUPABASE_HEADERS = { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' };
+let SUPABASE_IDS = { config: null, activities: null, monthlyReports: null };
+
+function showFatalError(message){
+  STATE.loading = false;
+  const app = document.getElementById('app');
+  app.innerHTML = `<div class="gate-wrap">
+    <h1>Pulse couldn't load</h1>
+    <div class="gate-panel" style="text-align:left;">
+      <p style="color:var(--red);font-weight:600;margin-bottom:10px;">${escapeHtml(message)}</p>
+      <p style="font-size:12.5px;color:var(--text-muted);">Try these in order:</p>
+      <ol style="font-size:12.5px;color:var(--text-muted);padding-left:18px;line-height:1.7;">
+        <li>Refresh this page (or press the button below).</li>
+        <li>Check your internet connection — try opening any other website.</li>
+        <li>Try a different browser (Chrome or Safari).</li>
+        <li>If it still fails, tell Lala exactly what you see, ideally with a screenshot.</li>
+      </ol>
+      <button class="btn-primary" style="margin-top:14px;" onclick="window.location.reload()">Reload Page</button>
+    </div>
+  </div>`;
+}
+
+/* Retries a request a few times with a short increasing delay, to absorb any momentary network hiccup */
+async function fetchWithRetry(url, options, maxAttempts){
+  maxAttempts = maxAttempts || 4;
+  let lastError;
+  for(let attempt=1; attempt<=maxAttempts; attempt++){
+    try{
+      return await fetch(url, options);
+    }catch(e){
+      lastError = e;
+      if(attempt < maxAttempts){
+        const delay = 400 * attempt + Math.random()*300;
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+  }
+  throw lastError;
+}
+async function loadKV(key, defaultValue){
+  const url = `${SUPABASE_URL_BASE}?key=eq.${encodeURIComponent(key)}&select=id,value`;
+  const res = await fetchWithRetry(url, { headers: SUPABASE_HEADERS });
+  if(!res.ok) throw new Error('Supabase read failed (' + res.status + ')');
+  const rows = await res.json();
+  if(rows && rows.length > 0){
+    SUPABASE_IDS[key] = rows[0].id;
+    return rows[0].value ? JSON.parse(rows[0].value) : defaultValue;
+  }
+  const createRes = await fetchWithRetry(SUPABASE_URL_BASE, {
+    method: 'POST',
+    headers: Object.assign({}, SUPABASE_HEADERS, { 'Prefer': 'return=representation' }),
+    body: JSON.stringify({ key: key, value: JSON.stringify(defaultValue) })
+  });
+  if(!createRes.ok) throw new Error('Supabase create failed (' + createRes.status + ')');
+  const created = await createRes.json();
+  SUPABASE_IDS[key] = created[0].id;
+  return defaultValue;
+}
+async function saveKV(key, value){
+  const id = SUPABASE_IDS[key];
+  if(id){
+    const res = await fetchWithRetry(`${SUPABASE_URL_BASE}?id=eq.${id}`, {
+      method: 'PATCH',
+      headers: SUPABASE_HEADERS,
+      body: JSON.stringify({ value: JSON.stringify(value) })
+    });
+    if(!res.ok) throw new Error('Supabase update failed (' + res.status + ')');
+  } else {
+    const res = await fetchWithRetry(SUPABASE_URL_BASE, {
+      method: 'POST',
+      headers: Object.assign({}, SUPABASE_HEADERS, { 'Prefer': 'return=representation' }),
+      body: JSON.stringify({ key: key, value: JSON.stringify(value) })
+    });
+    if(!res.ok) throw new Error('Supabase create failed (' + res.status + ')');
+    const created = await res.json();
+    SUPABASE_IDS[key] = created[0].id;
+  }
+}
+
+async function loadData(){
+  try{ STATE.config = await loadKV('config', defaultConfig()); STATE.config = Object.assign(defaultConfig(), STATE.config); }
+  catch(e){ console.error('config load failed', e); STATE.config = defaultConfig(); STATE.loadError = true; }
+  try{ STATE.activities = await loadKV('activities', []); }
+  catch(e){ console.error('activities load failed', e); STATE.activities = []; STATE.loadError = true; }
+  try{ STATE.monthlyReports = await loadKV('monthlyReports', []); }
+  catch(e){ console.error('monthlyReports load failed', e); STATE.monthlyReports = []; STATE.loadError = true; }
+  STATE.dailyClock = []; // Clock In/Out & Productivity temporarily disabled to keep the app lean
+  STATE.loading = false;
+  render();
+}
+async function saveConfig(){ try{ await saveKV('config', STATE.config); }catch(e){ console.error(e); alert('Could not save — please check your internet connection and try again.'); } }
+/* Merge-safe save: re-fetches the latest server copy right before writing, so a concurrent
+   submission from another device isn't silently overwritten. Local edits win for records
+   this user changed; records added elsewhere are kept; records this user deleted stay deleted. */
+async function saveActivities(){
+  try{
+    const fresh = await loadKV('activities', []);
+    const localMap = new Map(STATE.activities.map(a=>[a.id,a]));
+    const merged = [];
+    const seen = new Set();
+    fresh.forEach(remoteItem=>{
+      if(STATE.deletedActivityIds.has(remoteItem.id)) return;
+      seen.add(remoteItem.id);
+      merged.push(localMap.has(remoteItem.id) ? localMap.get(remoteItem.id) : remoteItem);
+    });
+    STATE.activities.forEach(localItem=>{
+      if(!seen.has(localItem.id) && !STATE.deletedActivityIds.has(localItem.id)) merged.push(localItem);
+    });
+    STATE.activities = merged;
+    await saveKV('activities', STATE.activities);
+  }catch(e){ console.error(e); alert('Could not save — please check your internet connection and try again.'); }
+}
+async function saveMonthlyReports(){
+  try{
+    const fresh = await loadKV('monthlyReports', []);
+    const keyOf = r => r.team+'|'+r.resourceId+'|'+r.month;
+    const localMap = new Map(STATE.monthlyReports.map(r=>[keyOf(r),r]));
+    const merged = []; const seen = new Set();
+    fresh.forEach(remoteItem=>{ const k=keyOf(remoteItem); seen.add(k); merged.push(localMap.has(k)?localMap.get(k):remoteItem); });
+    STATE.monthlyReports.forEach(localItem=>{ const k=keyOf(localItem); if(!seen.has(k)) merged.push(localItem); });
+    STATE.monthlyReports = merged;
+    await saveKV('monthlyReports', STATE.monthlyReports);
+  }catch(e){ console.error(e); alert('Could not save — please check your internet connection and try again.'); }
+}
+async function saveDailyClock(){
+  try{
+    const fresh = await loadKV('dailyClock', []);
+    const keyOf = c => c.team+'|'+c.resourceId+'|'+c.date;
+    const localMap = new Map(STATE.dailyClock.map(c=>[keyOf(c),c]));
+    const merged = []; const seen = new Set();
+    fresh.forEach(remoteItem=>{ const k=keyOf(remoteItem); seen.add(k); merged.push(localMap.has(k)?localMap.get(k):remoteItem); });
+    STATE.dailyClock.forEach(localItem=>{ const k=keyOf(localItem); if(!seen.has(k)) merged.push(localItem); });
+    STATE.dailyClock = merged;
+    await saveKV('dailyClock', STATE.dailyClock);
+  }catch(e){ console.error(e); alert('Could not save — please check your internet connection and try again.'); }
+}
+async function refreshFromServer(){ STATE.loading = true; render(); await loadData(); }
+
+/* If loading hangs for too long (slow/blocked network), show a clear message instead of an endless spinner */
+setTimeout(()=>{
+  if(STATE.loading){
+    showFatalError('This is taking too long to load — the connection is likely being blocked or is very slow.');
+  }
+}, 25000);
+
+function getResources(team){ return STATE.config[team]; }
+function activitiesFor(team, resourceId, date){ return STATE.activities.filter(a=>a.team===team && a.resourceId===resourceId && a.date===date); }
+function isOverdue(a){ return a.tat && a.tat < todayStr() && a.status!=='Completed'; }
+function isOffSaturday(dateStr){
+  if(!STATE.config.altSaturdayOff || !STATE.config.altSaturdayAnchor) return false;
+  const d = new Date(dateStr+'T00:00:00');
+  if(d.getDay()!==6) return false;
+  const anchor = new Date(STATE.config.altSaturdayAnchor+'T00:00:00');
+  const diffWeeks = Math.round((d-anchor)/(1000*60*60*24*7));
+  return diffWeeks % 2 === 0; // same parity as the known-off anchor Saturday = also off
+}
+function isWorkingDay(dateStr){
+  const dow = new Date(dateStr+'T00:00:00').getDay();
+  if(dow === STATE.config.weeklyOff) return false;
+  if(dow === 6 && isOffSaturday(dateStr)) return false;
+  return true;
+}
+function rangeDates(start,end){ const out=[]; let d=new Date(start+'T00:00:00'); const endD=new Date(end+'T00:00:00'); while(d<=endD){ out.push(d.toISOString().slice(0,10)); d.setDate(d.getDate()+1);} return out; }
+function daysAgoStr(n){ const d=new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); }
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function slugify(s){ return (s||'snapshot').replace(/[^a-z0-9]+/gi,'_').toLowerCase(); }
+let html2canvasLoadPromise = null;
+function loadHtml2Canvas(){
+  if(window.html2canvas) return Promise.resolve();
+  if(html2canvasLoadPromise) return html2canvasLoadPromise;
+  html2canvasLoadPromise = new Promise((resolve, reject)=>{
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Could not load the image-capture library — your network may be blocking cdnjs.cloudflare.com.'));
+    document.head.appendChild(script);
+    setTimeout(()=>reject(new Error('Image-capture library took too long to load — your network may be blocking it.')), 8000);
+  });
+  return html2canvasLoadPromise;
+}
+async function captureAsImage(elementId, filename){
+  const el = document.getElementById(elementId);
+  if(!el){ alert('Could not find that section to capture.'); return; }
+  try{
+    await loadHtml2Canvas();
+    const canvas = await html2canvas(el, { backgroundColor:'#ffffff', scale:2 });
+    const link = document.createElement('a');
+    link.download = slugify(filename) + '_' + todayStr() + '.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }catch(e){
+    console.error(e);
+    alert('Could not save the image: ' + e.message);
+  }
+}
+
+/* earliest working day missing an entry, since this resource's first-ever logged activity, up to yesterday */
+function getBackfillRequired(team, resourceId){
+  const acts = STATE.activities.filter(a=>a.team===team && a.resourceId===resourceId);
+  if(acts.length===0) return null;
+  const loggedDates = new Set(acts.map(a=>a.date));
+  let cursor = acts.map(a=>a.date).sort()[0];
+  const today = todayStr();
+  while(cursor < today){
+    if(isWorkingDay(cursor) && !loggedDates.has(cursor)) return cursor;
+    const d = new Date(cursor+'T00:00:00'); d.setDate(d.getDate()+1); cursor = d.toISOString().slice(0,10);
+  }
+  return null;
+}
+function hasLoggedToday(team, resourceId){ return activitiesFor(team, resourceId, todayStr()).length>0; }
+
+/* ---------- ROOT RENDER ---------- */
+function render(){
+  const app = document.getElementById('app');
+  try{
+    if(STATE.loading){ app.innerHTML='<div class="loading-note">Loading Pulse…</div>'; return; }
+    const errorBanner = STATE.loadError ? '<div class="banner alert no-print"><span>⚠ Could not connect to the server — please check your internet connection and refresh. Any changes you make right now may not save.</span></div>' : '';
+    if(STATE.role===null){ app.innerHTML = errorBanner + renderRoleGate(); attachGateEvents(); setupUnloadWarning(); return; }
+    if(STATE.role==='admin'){ app.innerHTML = errorBanner + renderAdminApp(); attachAdminEvents(); setupUnloadWarning(); return; }
+    if(STATE.role==='member'){ app.innerHTML = errorBanner + renderMemberApp(); attachMemberEvents(); setupUnloadWarning(); return; }
+  }catch(e){
+    console.error('Render crashed:', e);
+    app.innerHTML = `<div class="gate-wrap">
+      <h1>Something went wrong</h1>
+      <div class="gate-panel" style="text-align:left;">
+        <p style="color:var(--red);font-weight:600;margin-bottom:10px;">The app hit an unexpected error and couldn't continue.</p>
+        <p style="font-size:12px;color:var(--text-muted);font-family:var(--mono);background:var(--gray-light);padding:8px;border-radius:6px;word-break:break-word;">${escapeHtml(e.message||String(e))}</p>
+        <p style="font-size:12.5px;color:var(--text-muted);margin-top:10px;">Please screenshot this message (including the error text above) and send it to Lala, then try reloading the page.</p>
+        <button class="btn-primary" style="margin-top:14px;" onclick="window.location.reload()">Reload Page</button>
+      </div>
+    </div>`;
+  }
+}
+
+/* ---------- ROLE GATE ---------- */
+function renderRoleGate(){
+  if(STATE.gateStep==='pin'){
+    return `<div class="gate-wrap">
+      <h1>Admin Access</h1>
+      <p>Enter the PIN to open the Admin dashboard.</p>
+      <div class="gate-panel">
+        <div class="field"><label>Admin PIN</label><input type="password" id="pin-input" placeholder="••••"></div>
+        ${STATE.pinError? '<div style="color:var(--red);font-size:12px;margin-bottom:10px;">Incorrect PIN. Please try again.</div>':''}
+        <div class="modal-actions" style="justify-content:space-between;">
+          <button class="btn-ghost" id="gate-back">← Back</button>
+          <button class="btn-primary" id="pin-submit">Unlock</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  if(STATE.gateStep==='member-pick'){
+    const team = STATE.memberTeam || 'peopleOps';
+    return `<div class="gate-wrap">
+      <h1>Select Your Identity</h1>
+      <p>Choose your team and name — you\'ll log your daily activity here.</p>
+      <div class="gate-panel">
+        <div class="field">
+          <label>Team</label>
+          <select id="mp-team">
+            <option value="peopleOps" ${team==='peopleOps'?'selected':''}>People Operations</option>
+            <option value="ta" ${team==='ta'?'selected':''}>Talent Acquisition</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Your Name</label>
+          <select id="mp-resource">${getResources(team).map(r=>`<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('')}</select>
+        </div>
+        <div class="modal-actions" style="justify-content:space-between;">
+          <button class="btn-ghost" id="gate-back">← Back</button>
+          <button class="btn-primary" id="member-continue">Continue</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  return `<div class="gate-wrap">
+    <div class="brand" style="justify-content:center;margin-bottom:18px;">
+      <img class="brand-mark" src="${LOGO_DATA_URI}" alt="The Value Engineering">
+      <div style="text-align:left;"><h1 style="font-size:19px;">Human Resources Pulse</h1><p>People Ops &amp; TA Activity Tracker</p></div>
+    </div>
+    <p>Which role are you logging in as?</p>
+    <div class="gate-cards">
+      <div class="gate-card" id="pick-admin">
+        <div class="icon">🔐</div><h3>Admin</h3><p>Dashboard for both teams, risk tracking, monthly reports, settings.</p>
+      </div>
+      <div class="gate-card" id="pick-member">
+        <div class="icon">🧑‍💻</div><h3>Team Member</h3><p>Log your daily activity and submit your month-end report.</p>
+      </div>
+    </div>
+  </div>`;
+}
+function attachGateEvents(){
+  const a=document.getElementById('pick-admin'); if(a) a.onclick=()=>{ STATE.gateStep='pin'; STATE.pinError=false; render(); };
+  const m=document.getElementById('pick-member'); if(m) m.onclick=()=>{ STATE.gateStep='member-pick'; render(); };
+  const back=document.getElementById('gate-back'); if(back) back.onclick=()=>{ STATE.gateStep='pick'; render(); };
+  const pinSubmit=document.getElementById('pin-submit'); if(pinSubmit) pinSubmit.onclick=()=>{
+    const val = document.getElementById('pin-input').value;
+    if(val===STATE.config.adminPin){
+      STATE.role='admin'; STATE.gateStep='pick';
+      if(!STATE.config.setupGuideShown){ STATE.modal={type:'help'}; STATE.config.setupGuideShown=true; saveConfig(); }
+      render();
+    }
+    else { STATE.pinError=true; render(); }
+  };
+  const teamSel = document.getElementById('mp-team'); if(teamSel) teamSel.onchange=()=>{ STATE.memberTeam=teamSel.value; render(); };
+  const contBtn = document.getElementById('member-continue'); if(contBtn) contBtn.onclick=async ()=>{
+    try{
+      STATE.memberTeam = document.getElementById('mp-team').value;
+      STATE.memberResourceId = document.getElementById('mp-resource').value;
+      STATE.role='member';
+      const pending = STATE.activities.filter(a=>a.team===STATE.memberTeam && a.resourceId===STATE.memberResourceId && a.needsResponse);
+      if(pending.length>0) STATE.modal = {type:'needsResponseAlert'};
+      render();
+    }catch(e){
+      console.error('Continue button failed:', e);
+      alert('Something went wrong opening your view: ' + (e.message||e) + '\n\nPlease screenshot this and send it to Lala.');
+    }
+  };
+}
+
+/* notify before leaving tab if today not logged (member role only) — browser-native warning, text itself isn't customizable by browsers */
+function setupUnloadWarning(){
+  window.onbeforeunload = null;
+  if(STATE.role==='member' && STATE.memberTeam && STATE.memberResourceId){
+    if(!hasLoggedToday(STATE.memberTeam, STATE.memberResourceId)){
+      window.onbeforeunload = function(e){ e.preventDefault(); e.returnValue=''; return ''; };
+    }
+  }
+}
+
+/* ================= ADMIN APP ================= */
+function renderAdminApp(){
+  return `
+  ${renderHeader('admin')}
+  ${!STATE.bannerDismissed ? renderTipBanner() : ''}
+  ${renderAdminControls()}
+  ${renderAdminView()}
+  ${STATE.modal ? renderModal() : ''}`;
+}
+function renderHeader(role){
+  return `
+  <div class="topbar">
+    <div class="brand">
+      <img class="brand-mark" src="${LOGO_DATA_URI}" alt="The Value Engineering">
+      <div><h1>Human Resources Pulse</h1><p>Daily activity &amp; TAT tracker — People Ops &amp; TA</p></div>
+    </div>
+    <div class="topbar-actions no-print">
+      <span class="role-pill ${role==='member'?'member':''}">${role==='admin'?'Admin':'Team Member'}</span>
+      <button class="icon-btn" id="btn-refresh" title="Refresh latest data">↻</button>
+      <button class="icon-btn" id="btn-help" title="How to Use">❓</button>
+      ${role==='admin' ? '<button class="icon-btn" id="btn-settings" title="Settings">⚙</button>' : ''}
+      ${role==='admin' ? '<button class="btn-primary" id="btn-add">＋ Log Activity</button>' : ''}
+      <button class="icon-btn" id="btn-switch" title="Switch User">⇄</button>
+    </div>
+  </div>`;
+}
+function renderTipBanner(){
+  return `<div class="banner no-print">
+    <span>Tip: add new team members from ⚙ Settings. To share this tool, send the pulse-tracker.html file link to your team — it works in any browser, no Claude account or login needed.</span>
+    <button id="dismiss-banner">Got it</button>
+  </div>`;
+}
+function renderAdminControls(){
+  return `
+  <div class="controls-row no-print">
+    <div class="team-toggle">
+      <button data-team="peopleOps" class="${STATE.currentTeam==='peopleOps'?'active-po':''}">${TEAM_META.peopleOps.short}</button>
+      <button data-team="ta" class="${STATE.currentTeam==='ta'?'active-ta':''}">${TEAM_META.ta.short}</button>
+    </div>
+    <div class="view-tabs">
+      ${['today','snapshot','week','month','report','monthend'].map(v=>`<button data-view="${v}" class="${STATE.currentView===v?'active':''}">${({today:'Today',snapshot:'Today Snapshot',week:'This Week',month:'This Month',report:'CEO Report',monthend:'Month-End'})[v]}</button>`).join('')}
+    </div>
+  </div>`;
+}
+function renderAdminView(){
+  if(STATE.currentView==='today') return renderToday(true);
+  if(STATE.currentView==='snapshot') return renderTodaySnapshot();
+  if(STATE.currentView==='week') return renderPeriod(daysAgoStr(6), todayStr(), 'This Week');
+  if(STATE.currentView==='month'){ const d=new Date(); const start=new Date(d.getFullYear(),d.getMonth(),1).toISOString().slice(0,10); return renderPeriod(start, todayStr(), 'This Month'); }
+  if(STATE.currentView==='report') return renderCeoReport();
+  if(STATE.currentView==='monthend') return renderMonthEndAdmin();
+  return '';
+}
+
+function renderProductivity(){
+  const team = STATE.currentTeam; const meta = TEAM_META[team];
+  const date = STATE.productivityDate || todayStr();
+  const rows = computeProductivity(team, date);
+  const target = STATE.config.targetHours || 8;
+  const teamAvgUtil = (()=>{ const vals = rows.filter(r=>r.utilization!==null).map(r=>r.utilization); return vals.length? Math.round(vals.reduce((a,b)=>a+b,0)/vals.length) : null; })();
+  const tableRows = rows.map(r=>{
+    const hoursDisplay = r.hoursWorked!==null ? r.hoursWorked.toFixed(1)+'h' : '<span style="color:var(--text-muted);">Not clocked</span>';
+    const utilColor = r.utilization===null ? 'inherit' : (r.utilization>=80 ? 'var(--green)' : r.utilization>=50 ? 'var(--orange)' : 'var(--red)');
+    return `<tr>
+      <td>${escapeHtml(r.resource.name)}</td>
+      <td>${r.clockIn||'—'} <button class="tat-edit" data-clockedit="${team}|${r.resource.id}|${date}|in" title="Admin: correct Clock In">✏</button></td>
+      <td>${r.clockOut||'—'} <button class="tat-edit" data-clockedit="${team}|${r.resource.id}|${date}|out" title="Admin: correct Clock Out">✏</button></td>
+      <td>${hoursDisplay}</td>
+      <td>${r.timeLogged?r.timeLogged.toFixed(1)+'h':'—'}</td>
+      <td style="color:${utilColor};font-weight:700;">${r.utilization!==null?r.utilization+'%':'—'}</td>
+      <td style="color:${r.vsTarget!==null && r.vsTarget<100?'var(--red)':'inherit'};">${r.vsTarget!==null?r.vsTarget+'%':'—'}</td>
+    </tr>`;
+  }).join('');
+  return `
+  <div class="panel no-print" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+    <div class="field" style="max-width:200px;margin:0;"><label>Date</label><input type="date" id="prod-date" value="${date}" max="${todayStr()}"></div>
+  </div>
+  <div class="stats">
+    <div class="stat-card"><div class="num">${STATE.config.shiftStart} – ${STATE.config.shiftEnd}</div><div class="lbl">Shift Window</div></div>
+    <div class="stat-card"><div class="num">${STATE.config.breakMinutes} min</div><div class="lbl">Break Deducted</div></div>
+    <div class="stat-card"><div class="num">${target}h</div><div class="lbl">Target Hours / Shift</div></div>
+    <div class="stat-card ${teamAvgUtil!==null && teamAvgUtil>=80?'ok':teamAvgUtil!==null?'warn':''}"><div class="num">${teamAvgUtil!==null?teamAvgUtil+'%':'—'}</div><div class="lbl">Team Avg Utilization</div></div>
+  </div>
+  <div class="panel">
+    <h3>Productivity — ${meta.label}</h3>
+    <div class="sub">${fmtDate(date)} · Utilization = time logged on tasks ÷ actual hours worked (after break). vs Target = hours worked ÷ ${target}h shift target.</div>
+    <table><thead><tr><th>Resource</th><th>Clock In</th><th>Clock Out</th><th>Hours Worked</th><th>Time Logged on Tasks</th><th>Utilization</th><th>vs Target</th></tr></thead>
+    <tbody>${tableRows}</tbody></table>
+  </div>
+  <div class="report-note"><b>Reading this</b>Utilization compares time logged against tasks to actual hours worked — a low number means hours were clocked but not much task time was recorded against them (or time-spent just isn't being filled in yet). "vs Target" shows how the day's worked hours compare to your ${target}-hour shift target — under 100% means they clocked less than a full shift that day.</div>`;
+}
+
+function renderTodaySnapshot(){
+  const team = STATE.currentTeam; const meta = TEAM_META[team];
+  const date = todayStr();
+  const resources = getResources(team);
+  const itemsAll = STATE.activities.filter(a=>a.team===team && a.date===date);
+  const extraCols = team==='peopleOps'
+    ? { headers:'<th>Employee ID</th><th>Employee Name</th>', cells: a=>`<td>${escapeHtml(a.employeeId||'—')}</td><td>${escapeHtml(a.employeeName||'—')}</td>` }
+    : { headers:'<th>Drives</th><th>Screening</th><th>Phone Call</th><th>Shortlisting</th><th>Interview (Tech)</th><th>Interview (Panel)</th><th>Offer Accepted</th><th>Offer Declined</th><th>Hires</th>',
+        cells: a=>`<td>${a.jobDrivesConducted||'—'}</td><td>${a.screeningCount||'—'}</td><td>${a.phoneCallCount||'—'}</td><td>${a.shortlistingCount||'—'}</td><td>${a.interviewsTechnical||'—'}</td><td>${a.interviewsPanel||'—'}</td><td>${a.offersAccepted||'—'}</td><td>${a.offersDeclined||'—'}</td><td>${a.hiresMade?a.hiresMade+(a.hireType?' ('+a.hireType+')':''):'—'}</td>` };
+
+  const groups = resources.map(r=>{
+    const items = itemsAll.filter(a=>a.resourceId===r.id).sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
+    if(items.length===0) return '';
+    const rows = items.map(a=>{
+      const overdue = isOverdue(a);
+      return `<tr>
+        <td style="max-width:260px;"><button class="activity-task-link" onclick="openTaskDetail('${a.id}')"><span class="ticket-no">#${a.ticketNo||'—'}</span>${escapeHtml(a.task)}</button></td>
+        <td>${a.type||'Task'}</td>
+        <td>${escapeHtml(a.category)}</td>
+        ${extraCols.cells(a)}
+        <td>${a.priority}</td>
+        <td><span class="status-select ${statusClass(a.status)}" style="pointer-events:none;">${a.status}</span></td>
+        <td style="color:${overdue?'var(--red)':'inherit'};font-weight:${overdue?'700':'400'};">${a.tat?fmtDateShort(a.tat):'—'}${overdue?' ⚠':''}</td>
+        <td class="no-print"><button class="del-btn" data-del="${a.id}" title="Admin: delete this entry">✕</button></td>
+      </tr>`;
+    }).join('');
+    return `
+    <div style="margin-bottom:20px;" id="snap-${team}-${r.id}">
+      <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <span>${escapeHtml(r.name)} <span style="font-weight:500;color:var(--text-muted);font-size:11.5px;">(${items.length} ${items.length===1?'activity':'activities'} today)</span></span>
+        <button class="snap-btn no-print" onclick="captureAsImage('snap-${team}-${r.id}','${slugify(r.name)}_snapshot')">📷 Save as Image</button>
+      </div>
+      <div style="overflow-x:auto;"><table>
+        <thead><tr><th>Task</th><th>Type</th><th>Category</th>${extraCols.headers}<th>Priority</th><th>Status</th><th>TAT</th><th class="no-print"></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>`;
+  }).filter(Boolean).join('');
+
+  const noUpdate = resources.filter(r=>itemsAll.filter(a=>a.resourceId===r.id).length===0);
+
+  return `
+  <div class="panel">
+    <h3>Today Snapshot — ${meta.label}</h3>
+    <div class="sub">${fmtDate(date)} · grouped by resource so each member's work is clear at a glance.</div>
+    ${groups || '<div class="empty-note">Nothing logged today yet.</div>'}
+    ${noUpdate.length? `<div class="report-note"><b>No update logged yet today</b>${noUpdate.map(r=>escapeHtml(r.name)).join(', ')}</div>` : ''}
+  </div>`;
+}
+function renderToday(isAdmin){
+  const team = STATE.currentTeam; const resources = getResources(team);
+  const date = todayStr();
+  let totalToday=0, updatedCount=0, overdueAll=0, initiativesToday=0;
+  const cards = resources.map(r=>{
+    const items = activitiesFor(team, r.id, date);
+    totalToday += items.length;
+    if(items.length>0) updatedCount++;
+    const overdueItems = STATE.activities.filter(a=>a.team===team && a.resourceId===r.id && isOverdue(a));
+    overdueAll += overdueItems.length;
+    initiativesToday += items.filter(a=>(a.type||'Task')==='Initiative').length;
+    return `
+    <div class="rcard" id="rcard-${team}-${r.id}">
+      <div class="rcard-head">
+        <span class="name">${escapeHtml(r.name)}</span>
+        <span class="badge ${items.length>0?'updated':'pending'}">${items.length>0?'Updated Today':'No Update Yet'}</span>
+      </div>
+      ${items.length===0 ? '<div class="empty-note">No activity logged today.</div>' : items.map(a=>activityRowHtml(a,isAdmin)).join('')}
+      ${items.length>0 ? `<button class="snap-btn no-print" onclick="captureAsImage('rcard-${team}-${r.id}','${slugify(r.name)}_today')" style="margin-top:8px;">📷 Save as Image</button>` : ''}
+    </div>`;
+  }).join('');
+
+  return `
+  <div class="stats">
+    <div class="stat-card"><div class="num">${updatedCount}/${resources.length}</div><div class="lbl">Resources Updated Today</div></div>
+    <div class="stat-card ok"><div class="num">${totalToday}</div><div class="lbl">Activities Logged Today</div></div>
+    <div class="stat-card"><div class="num">${initiativesToday}</div><div class="lbl">Initiatives Logged Today</div></div>
+    <div class="stat-card risk"><div class="num">${overdueAll}</div><div class="lbl">Overdue vs TAT</div></div>
+  </div>
+  <div class="resource-grid">${cards}</div>`;
+}
+
+function timeSpentChip(a){
+  return a.timeSpent ? `<span class="chip">⏱ ${a.timeSpent}h</span>` : '';
+}
+function taMetricChips(a){
+  const parts = [];
+  if(a.jobDrivesConducted) parts.push(`<span class="chip">Drives: ${a.jobDrivesConducted}</span>`);
+  if(a.screeningCount) parts.push(`<span class="chip">Screening: ${a.screeningCount}</span>`);
+  if(a.phoneCallCount) parts.push(`<span class="chip">Phone Call: ${a.phoneCallCount}</span>`);
+  if(a.shortlistingCount) parts.push(`<span class="chip">Shortlisting: ${a.shortlistingCount}</span>`);
+  if(a.resourcesRecommended) parts.push(`<span class="chip">Recommended: ${a.resourcesRecommended}</span>`);
+  if(a.interviewsTechnical) parts.push(`<span class="chip">Interview (Tech): ${a.interviewsTechnical}</span>`);
+  if(a.interviewsPanel) parts.push(`<span class="chip">Interview (Panel): ${a.interviewsPanel}</span>`);
+  if(a.offersAccepted) parts.push(`<span class="chip">Offer Accepted: ${a.offersAccepted}</span>`);
+  if(a.offersDeclined) parts.push(`<span class="chip tat-overdue">Offer Declined: ${a.offersDeclined}</span>`);
+  if(a.hiresMade) parts.push(`<span class="chip type-initiative">Hires: ${a.hiresMade}${a.hireType?' ('+a.hireType+')':''}</span>`);
+  return parts.join('');
+}
+function commentThreadHtml(a, isAdmin){
+  const comments = a.comments || [];
+  const open = STATE.openThreads.has(a.id);
+  const label = comments.length ? `💬 ${comments.length} comment${comments.length>1?'s':''}` : '💬 Add comment';
+  return `
+  <div class="comment-section">
+    <button class="comment-toggle" data-comment-toggle="${a.id}">${label}${a.needsResponse ? ' <span class="needs-response-dot" title="Needs a response"></span>' : ''}</button>
+    ${open ? `<div class="comment-thread">
+      ${comments.map(c=>`<div class="comment-bubble ${c.author==='Admin'?'from-admin':'from-member'}"><b>${escapeHtml(c.author)}</b> <span class="comment-time">${fmtDateTime(c.at)}</span><div>${escapeHtml(c.text)}</div></div>`).join('')}
+      <div class="comment-input-row">
+        <textarea id="comment-input-${a.id}" placeholder="${isAdmin?'Ask for clarification…':'Reply…'}"></textarea>
+        <button class="btn-ghost" data-comment-post="${a.id}" data-comment-role="${isAdmin?'admin':'member'}">Post</button>
+      </div>
+    </div>` : ''}
+  </div>`;
+}
+function activityRowHtml(a, isAdmin){
+  const overdue = isOverdue(a);
+  return `
+  <div class="activity-row-wrap">
+  <div class="activity-row ${a.needsResponse?'needs-response-row':''}">
+    <div class="activity-main">
+      ${(a.employeeId||a.employeeName) ? `<div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:2px;">${a.employeeId?escapeHtml(a.employeeId)+' · ':''}${escapeHtml(a.employeeName||'')}</div>` : ''}
+      <button class="activity-task-link" onclick="openTaskDetail('${a.id}')"><span class="ticket-no">#${a.ticketNo||'—'}</span>${escapeHtml(a.task)}</button>
+      <div class="tags-row">
+        <span class="chip">${escapeHtml(a.category)}</span>
+        <span class="chip ${a.type==='Initiative'?'type-initiative':''}">${a.type||'Task'}</span>
+        <span class="chip">${a.priority}</span>
+        ${taMetricChips(a)}
+        ${timeSpentChip(a)}
+        <span class="chip ${overdue?'tat-overdue':''}">TAT: ${a.tat? fmtDateShort(a.tat) : '—'}${overdue?' ⚠':''}${isAdmin?` <button class="tat-edit" data-tatedit="${a.id}" title="Admin: edit TAT">✏</button>`:''}</span>
+        <select class="status-select ${statusClass(a.status)}" data-status-id="${a.id}">
+          ${STATUSES.map(s=>`<option value="${s}" ${s===a.status?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    ${isAdmin ? `<button class="del-btn no-print" data-del="${a.id}" title="Admin: delete this entry">✕</button>` : ''}
+  </div>
+  ${commentThreadHtml(a, isAdmin)}
+  </div>`;
+}
+
+/* Shift-hours math: handles overnight shifts (e.g. 6 PM to 3 AM) where clock-out is numerically earlier than clock-in */
+function calcShiftHours(clockIn, clockOut, breakMinutes){
+  if(!clockIn || !clockOut) return null;
+  const [inH,inM] = clockIn.split(':').map(Number);
+  const [outH,outM] = clockOut.split(':').map(Number);
+  let inMinutes = inH*60+inM;
+  let outMinutes = outH*60+outM;
+  if(outMinutes <= inMinutes) outMinutes += 24*60;
+  const totalMinutes = outMinutes - inMinutes - (Number(breakMinutes)||0);
+  return Math.max(0, totalMinutes/60);
+}
+function getDailyClock(team, resourceId, date){
+  return STATE.dailyClock.find(c=>c.team===team && c.resourceId===resourceId && c.date===date) || null;
+}
+function computeProductivity(team, date){
+  const resources = getResources(team);
+  return resources.map(r=>{
+    const clock = getDailyClock(team, r.id, date);
+    const hoursWorked = clock ? calcShiftHours(clock.clockIn, clock.clockOut, STATE.config.breakMinutes) : null;
+    const items = STATE.activities.filter(a=>a.team===team && a.resourceId===r.id && a.date===date);
+    const timeLogged = items.reduce((sum,a)=>sum+(Number(a.timeSpent)||0),0);
+    const utilization = (hoursWorked!==null && hoursWorked>0) ? Math.round(timeLogged/hoursWorked*100) : null;
+    const target = STATE.config.targetHours || 8;
+    const vsTarget = hoursWorked!==null ? Math.round((hoursWorked/target)*100) : null;
+    return { resource:r, clockIn:clock?clock.clockIn:null, clockOut:clock?clock.clockOut:null, hoursWorked, timeLogged, utilization, vsTarget };
+  });
+}
+
+function computeStats(team, start, end, typeFilter){
+  const resources = getResources(team);
+  const dates = rangeDates(start, end);
+  return resources.map(r=>{
+    let items = STATE.activities.filter(a=>a.team===team && a.resourceId===r.id && a.date>=start && a.date<=end);
+    if(typeFilter) items = items.filter(a=>(a.type||'Task')===typeFilter);
+    const completed = items.filter(a=>a.status==='Completed').length;
+    const inProgress = items.filter(a=>a.status==='In Progress').length;
+    const pending = items.filter(a=>a.status==='Pending').length;
+    const overdue = items.filter(a=>isOverdue(a)).length;
+    const loggedDates = new Set(STATE.activities.filter(a=>a.team===team && a.resourceId===r.id).map(a=>a.date));
+    const pastWorkingDates = dates.filter(d=>d<=todayStr() && isWorkingDay(d));
+    const missedDays = pastWorkingDates.filter(d=>!loggedDates.has(d)).length;
+    const tatTasks = items.filter(a=>a.tat);
+    const tatOnTrack = tatTasks.filter(a=>!isOverdue(a)).length;
+    return { resource:r, logged:items.length, completed, inProgress, pending, overdue, missedDays, totalDays:pastWorkingDates.length,
+      tatTotal:tatTasks.length, tatOnTrack, completionRate: items.length? Math.round(completed/items.length*100):0 };
+  });
+}
+
+/* List of every named Initiative (not just counts) started in this window, with owner, start date and current status */
+function renderInitiativesList(team, start, end){
+  const resources = getResources(team);
+  const nameById = id => (resources.find(r=>r.id===id)||{}).name || '—';
+  const items = STATE.activities.filter(a=>a.team===team && (a.type||'Task')==='Initiative' && a.date>=start && a.date<=end)
+    .sort((a,b)=>a.date.localeCompare(b.date));
+  if(items.length===0) return '<div class="empty-note">No initiatives started in this period.</div>';
+  const rows = items.map(a=>`<tr>
+    <td>${escapeHtml(a.task)}</td>
+    <td>${escapeHtml(nameById(a.resourceId))}</td>
+    <td>${fmtDate(a.date)}</td>
+    <td><span class="status-select ${statusClass(a.status)}" style="pointer-events:none;">${a.status}</span></td>
+  </tr>`).join('');
+  return `<div style="overflow-x:auto;"><table><thead><tr><th>Initiative</th><th>Owner</th><th>Starting Date</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* Per-person, date-wise activity log for a period — every task/initiative that person logged, grouped under their name, in date order */
+function renderDateWiseLog(team, start, end){
+  const resources = getResources(team);
+  const groups = resources.map(r=>{
+    const items = STATE.activities.filter(a=>a.team===team && a.resourceId===r.id && a.date>=start && a.date<=end)
+      .sort((a,b)=> a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+    if(items.length===0) return '';
+    const rows = items.map(a=>{
+      const overdue = isOverdue(a);
+      return `<tr>
+        <td>${fmtDate(a.date)}</td>
+        <td style="max-width:280px;"><button class="activity-task-link" onclick="openTaskDetail('${a.id}')"><span class="ticket-no">#${a.ticketNo||'—'}</span>${escapeHtml(a.task)}</button></td>
+        <td>${a.type||'Task'}</td>
+        <td>${escapeHtml(a.category)}</td>
+        <td><span class="status-select ${statusClass(a.status)}" style="pointer-events:none;">${a.status}</span></td>
+        <td style="color:${overdue?'var(--red)':'inherit'};font-weight:${overdue?'700':'400'};">${a.tat?fmtDateShort(a.tat):'—'}${overdue?' ⚠':''}</td>
+      </tr>`;
+    }).join('');
+    return `
+    <div style="margin-bottom:18px;" id="dwlog-${team}-${r.id}-${start}">
+      <div style="font-weight:700;font-size:13.5px;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <span>${escapeHtml(r.name)} <span style="font-weight:500;color:var(--text-muted);font-size:11.5px;">(${items.length} ${items.length===1?'entry':'entries'})</span></span>
+        <button class="snap-btn no-print" onclick="captureAsImage('dwlog-${team}-${r.id}-${start}','${slugify(r.name)}_log')">📷 Save as Image</button>
+      </div>
+      <div style="overflow-x:auto;"><table>
+        <thead><tr><th>Date</th><th>Task / Activity</th><th>Type</th><th>Category</th><th>Status</th><th>TAT</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>`;
+  }).filter(Boolean).join('');
+  return groups || '<div class="empty-note">No activity logged in this period.</div>';
+}
+
+/* TA-specific recruitment funnel: screening → calls → shortlisting → interviews → offers → hires, with ratios */
+function computeTaMetrics(start, end){
+  const items = STATE.activities.filter(a=>a.team==='ta' && a.date>=start && a.date<=end);
+  let jobDrives=0, screening=0, phoneCall=0, shortlisting=0, recommended=0, interviewsTech=0, interviewsPanel=0,
+      offersAccepted=0, offersDeclined=0, hiresTech=0, hiresNonTech=0;
+  items.forEach(a=>{
+    jobDrives += Number(a.jobDrivesConducted)||0;
+    screening += Number(a.screeningCount)||0;
+    phoneCall += Number(a.phoneCallCount)||0;
+    shortlisting += Number(a.shortlistingCount)||0;
+    recommended += Number(a.resourcesRecommended)||0;
+    interviewsTech += Number(a.interviewsTechnical)||0;
+    interviewsPanel += Number(a.interviewsPanel)||0;
+    offersAccepted += Number(a.offersAccepted)||0;
+    offersDeclined += Number(a.offersDeclined)||0;
+    const h = Number(a.hiresMade)||0;
+    if(h>0){
+      if(a.hireType==='Technical') hiresTech += h;
+      else if(a.hireType==='Non-Technical') hiresNonTech += h;
+    }
+  });
+  const offersTotal = offersAccepted + offersDeclined;
+  const acceptanceRatio = offersTotal>0 ? Math.round(offersAccepted/offersTotal*100) : 0;
+  const declineRatio = offersTotal>0 ? Math.round(offersDeclined/offersTotal*100) : 0;
+  return { jobDrives, screening, phoneCall, shortlisting, recommended, interviewsTech, interviewsPanel,
+    offersAccepted, offersDeclined, acceptanceRatio, declineRatio, hiresTech, hiresNonTech, hiresTotal: hiresTech+hiresNonTech };
+}
+function taMetricsKpiRow(start,end){
+  const m = computeTaMetrics(start,end);
+  return `<div class="kpi-row">
+    <div class="kpi"><div class="num">${m.jobDrives}</div><div class="lbl">Job Drives</div></div>
+    <div class="kpi"><div class="num">${m.screening}</div><div class="lbl">Screening</div></div>
+    <div class="kpi"><div class="num">${m.phoneCall}</div><div class="lbl">Phone Calls</div></div>
+    <div class="kpi"><div class="num">${m.shortlisting}</div><div class="lbl">Shortlisting</div></div>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi"><div class="num">${m.recommended}</div><div class="lbl">Resources Recommended</div></div>
+    <div class="kpi"><div class="num">${m.interviewsTech}</div><div class="lbl">Interviews (Technical)</div></div>
+    <div class="kpi"><div class="num">${m.interviewsPanel}</div><div class="lbl">Interviews (Panel)</div></div>
+    <div class="kpi"><div class="num">${m.hiresTotal}</div><div class="lbl">Total Hires</div></div>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi"><div class="num">${m.offersAccepted}</div><div class="lbl">Offers Accepted</div></div>
+    <div class="kpi"><div class="num" style="color:${m.offersDeclined>0?'var(--red)':'inherit'}">${m.offersDeclined}</div><div class="lbl">Offers Declined</div></div>
+    <div class="kpi"><div class="num">${m.acceptanceRatio}%</div><div class="lbl">Acceptance Ratio</div></div>
+    <div class="kpi"><div class="num" style="color:${m.declineRatio>0?'var(--red)':'inherit'}">${m.declineRatio}%</div><div class="lbl">Decline Ratio</div></div>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi"><div class="num">${m.hiresTech}</div><div class="lbl">Technical Hires</div></div>
+    <div class="kpi"><div class="num">${m.hiresNonTech}</div><div class="lbl">Non-Technical Hires</div></div>
+  </div>`;
+}
+
+function renderPeriod(start,end,label){
+  const team = STATE.currentTeam; const meta = TEAM_META[team];
+  const stats = computeStats(team, start, end);
+  const totals = stats.reduce((acc,s)=>({logged:acc.logged+s.logged,completed:acc.completed+s.completed,inProgress:acc.inProgress+s.inProgress,overdue:acc.overdue+s.overdue}), {logged:0,completed:0,inProgress:0,overdue:0});
+  const taskCount = STATE.activities.filter(a=>a.team===team && a.date>=start && a.date<=end && (a.type||'Task')==='Task').length;
+  const initiativeCount = STATE.activities.filter(a=>a.team===team && a.date>=start && a.date<=end && (a.type||'Task')==='Initiative').length;
+  const rows = stats.map(s=>`
+    <tr>
+      <td>${escapeHtml(s.resource.name)}</td><td>${s.logged}</td><td>${s.completed}</td><td>${s.inProgress}</td>
+      <td style="color:${s.overdue>0?'var(--red)':'inherit'};font-weight:${s.overdue>0?'700':'400'}">${s.overdue}</td>
+      <td style="color:${s.missedDays>0?'var(--red)':'var(--green)'}">${s.missedDays} of ${s.totalDays} working days</td>
+      <td style="min-width:110px;"><div class="bar-track"><div class="bar-fill" style="width:${s.completionRate}%;background:${meta.accent};"></div></div></td>
+    </tr>`).join('');
+  const riskItems = buildRiskNarrative(team, stats, totals);
+  return `
+  <div class="stats">
+    <div class="stat-card"><div class="num">${taskCount}</div><div class="lbl">Activities (Tasks)</div></div>
+    <div class="stat-card"><div class="num">${initiativeCount}</div><div class="lbl">Initiatives</div></div>
+    <div class="stat-card ok"><div class="num">${totals.completed}</div><div class="lbl">Completed</div></div>
+    <div class="stat-card"><div class="num">${totals.inProgress}</div><div class="lbl">In Progress</div></div>
+  </div>
+  <div class="panel">
+    <h3>${label} — ${meta.label}</h3>
+    <div class="sub">${fmtDate(start)} to ${fmtDate(end)} · weekly off: ${DAY_NAMES[STATE.config.weeklyOff]}${STATE.config.altSaturdayOff? ' + alternate Saturdays off':''}</div>
+    <table><thead><tr><th>Resource</th><th>Logged</th><th>Completed</th><th>In Progress</th><th>Overdue</th><th>Missed Days</th><th>Completion %</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr style="font-weight:700;border-top:2px solid var(--border);"><td>Team Total</td><td>${totals.logged}</td><td>${totals.completed}</td><td>${totals.inProgress}</td><td style="color:var(--red)">${totals.overdue}</td><td colspan="2"></td></tr></tfoot></table>
+  </div>
+  ${team==='ta' ? `<div class="panel">
+    <h3>Recruitment Metrics — ${meta.label}</h3>
+    <div class="sub">Full funnel for this period — screening through hiring, with acceptance and decline ratios.</div>
+    ${taMetricsKpiRow(start,end)}
+  </div>` : ''}
+  <div class="panel">
+    <h3>Date-wise Activity Log — ${meta.label}</h3>
+    <div class="sub">Every task and initiative, grouped by person, in date order.</div>
+    ${renderDateWiseLog(team, start, end)}
+  </div>
+  <div class="panel">
+    <h3>Risk Factors — ${meta.label}</h3>
+    <div class="sub">Auto-analyzed from logged activity — what's at risk and what it's costing the team.</div>
+    ${riskItems.length? `<ul class="risk-list">${riskItems.join('')}</ul>` : '<div class="empty-note">No risk flags in this period. 🎉</div>'}
+  </div>`;
+}
+function buildRiskNarrative(team, stats, totals){
+  const items = [];
+  stats.forEach(s=>{
+    if(s.overdue>0) items.push(`<li><span class="dot"></span><span><b>${escapeHtml(s.resource.name)}</b> has <b>${s.overdue}</b> task(s) past TAT and not yet completed — closing these on time would directly improve turnaround for downstream work waiting on them.</span></li>`);
+    if(s.missedDays>0) items.push(`<li class="warn"><span class="dot"></span><span><b>${escapeHtml(s.resource.name)}</b> had no logged activity on <b>${s.missedDays}</b> working day(s) — consistent daily updates would close this visibility gap and catch issues earlier.</span></li>`);
+  });
+  if(totals && totals.logged>0 && totals.overdue>0){
+    const currentRate = Math.round(totals.completed/totals.logged*100);
+    const potentialRate = Math.round(Math.min(totals.completed+totals.overdue, totals.logged)/totals.logged*100);
+    if(potentialRate>currentRate){
+      items.push(`<li><span class="dot"></span><span>Team completion currently stands at <b>${currentRate}%</b>. If every overdue item had been closed on time, that would rise to <b>${potentialRate}%</b> — the overdue backlog is the single biggest lever to move this team from good to best this period.</span></li>`);
+    }
+  }
+  return items;
+}
+
+function renderCeoReport(){
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0,10);
+  const end = todayStr();
+  const monthLabel = now.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  const sectionHtml = (team) => {
+    const meta = TEAM_META[team];
+    const stats = computeStats(team, start, end);
+    const totals = stats.reduce((acc,s)=>({logged:acc.logged+s.logged,completed:acc.completed+s.completed,inProgress:acc.inProgress+s.inProgress,overdue:acc.overdue+s.overdue,tatTotal:acc.tatTotal+s.tatTotal,tatOnTrack:acc.tatOnTrack+s.tatOnTrack}), {logged:0,completed:0,inProgress:0,overdue:0,tatTotal:0,tatOnTrack:0});
+    const tatPct = totals.tatTotal? Math.round(totals.tatOnTrack/totals.tatTotal*100) : 100;
+    const compPct = totals.logged? Math.round(totals.completed/totals.logged*100) : 0;
+    const initiativeCount = STATE.activities.filter(a=>a.team===team && a.date>=start && a.date<=end && (a.type||'Task')==='Initiative').length;
+    const risk = buildRiskNarrative(team, stats, totals);
+    const rows = stats.map(s=>`<tr><td>${escapeHtml(s.resource.name)}</td><td>${s.logged}</td><td>${s.completed}</td><td>${s.inProgress}</td><td>${s.overdue}</td><td>${s.missedDays}</td></tr>`).join('');
+    return `<div class="report-section ${meta.class}">
+      <span class="team-tag">${meta.label}</span>
+      <h2>Monthly Activity Summary — ${monthLabel}</h2>
+      <div class="kpi-row">
+        <div class="kpi"><div class="num">${totals.logged}</div><div class="lbl">Total Activities</div></div>
+        <div class="kpi"><div class="num">${initiativeCount}</div><div class="lbl">Initiatives</div></div>
+        <div class="kpi"><div class="num">${compPct}%</div><div class="lbl">Completion Rate</div></div>
+        <div class="kpi"><div class="num" style="color:${totals.overdue>0?'var(--red)':'inherit'}">${totals.overdue}</div><div class="lbl">Currently Overdue</div></div>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="num">${totals.completed}</div><div class="lbl">Completed</div></div>
+        <div class="kpi"><div class="num">${totals.inProgress}</div><div class="lbl">In Progress</div></div>
+        <div class="kpi"><div class="num">${tatPct}%</div><div class="lbl">TAT On-Track</div></div>
+      </div>
+      <table><thead><tr><th>Resource</th><th>Logged</th><th>Completed</th><th>In Progress</th><th>Overdue</th><th>Missed Days</th></tr></thead><tbody>${rows}</tbody></table>
+      ${team==='ta' ? `<div class="subhead">Recruitment Metrics — Actual Hiring Picture</div>${taMetricsKpiRow(start,end)}` : ''}
+      <div class="subhead">Date-wise Activity Log</div>
+      ${renderDateWiseLog(team, start, end)}
+      ${risk.length? `<div style="margin-top:14px;"><b style="font-size:13px;">Risk factors this month:</b><ul class="risk-list" style="margin-top:8px;">${risk.join('')}</ul></div>` : '<div class="empty-note" style="margin-top:12px;">No risk flags this month.</div>'}
+    </div>`;
+  };
+  return `
+  <div class="print-btn-wrap no-print"><button class="btn-ghost" onclick="window.print()">🖨 Print / Save as PDF for CEO</button></div>
+  <div class="panel">${sectionHtml('peopleOps')}<div class="divider"></div>${sectionHtml('ta')}</div>`;
+}
+
+function renderMonthEndAdmin(){
+  const month = STATE.reportMonth || currentMonthStr();
+  const [y,m] = month.split('-').map(Number);
+  const start = `${month}-01`;
+  const end = new Date(y, m, 0).toISOString().slice(0,10);
+  const monthLabel = new Date(y, m-1, 1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+
+  const teamBlock = (team)=>{
+    const meta = TEAM_META[team]; const resources = getResources(team);
+    const taskStats = computeStats(team, start, end, 'Task');
+    const taskTotals = taskStats.reduce((acc,s)=>({logged:acc.logged+s.logged,completed:acc.completed+s.completed,inProgress:acc.inProgress+s.inProgress}), {logged:0,completed:0,inProgress:0});
+    const taskCompletionRatio = taskTotals.logged? Math.round(taskTotals.completed/taskTotals.logged*100) : 0;
+    const tRows = taskStats.map(s=>`<tr><td>${escapeHtml(s.resource.name)}</td><td>${s.logged}</td><td>${s.completed}</td><td>${s.inProgress}</td><td>${s.completionRate}%</td></tr>`).join('');
+    const reports = resources.map(r=>{
+      const rep = STATE.monthlyReports.find(x=>x.team===team && x.resourceId===r.id && x.month===month);
+      return `<div class="report-note"><b>${escapeHtml(r.name)}</b>${rep? escapeHtml(rep.summary) : '<span style="color:var(--text-muted);font-style:italic;">Not submitted yet.</span>'}</div>`;
+    }).join('');
+    return `<div class="report-section ${meta.class}">
+      <span class="team-tag">${meta.label}</span>
+      <h2>Month-End Compiled Report — ${monthLabel}</h2>
+      ${team==='ta' ? `<div class="subhead">Recruitment Metrics — Actual Hiring Picture</div>${taMetricsKpiRow(start,end)}` : ''}
+      <div class="subhead">Tasks</div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="num">${taskTotals.logged}</div><div class="lbl">Total Tasks</div></div>
+        <div class="kpi"><div class="num">${taskTotals.completed}</div><div class="lbl">Completed</div></div>
+        <div class="kpi"><div class="num">${taskTotals.inProgress}</div><div class="lbl">In Progress</div></div>
+        <div class="kpi"><div class="num">${taskCompletionRatio}%</div><div class="lbl">Completion Ratio</div></div>
+      </div>
+      <table><thead><tr><th>Resource</th><th>Logged</th><th>Completed</th><th>In Progress</th><th>Completion %</th></tr></thead><tbody>${tRows}</tbody></table>
+      <div class="subhead">Initiatives</div>
+      ${renderInitiativesList(team, start, end)}
+      <div class="subhead">Date-wise Activity Log</div>
+      ${renderDateWiseLog(team, start, end)}
+      <div class="subhead">Risk Factors</div>
+      ${(()=>{ const allStats = computeStats(team, start, end); const allTotals = allStats.reduce((acc,s)=>({logged:acc.logged+s.logged,completed:acc.completed+s.completed,overdue:acc.overdue+s.overdue}),{logged:0,completed:0,overdue:0}); const risk = buildRiskNarrative(team, allStats, allTotals); return risk.length? `<ul class="risk-list">${risk.join('')}</ul>` : '<div class="empty-note">No risk flags this month.</div>'; })()}
+      <div class="subhead">Individual Month-End Reports</div>
+      ${reports}
+    </div>`;
+  };
+
+  return `
+  <div class="panel no-print" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+    <div class="field" style="max-width:200px;margin:0;"><label>Report Month</label><input type="month" id="me-month" value="${month}"></div>
+    <button class="btn-ghost" onclick="window.print()">🖨 Print / Save as PDF</button>
+  </div>
+  <div class="panel">${teamBlock('peopleOps')}<div class="divider"></div>${teamBlock('ta')}</div>`;
+}
+
+/* ---------- MODALS (admin add / settings) ---------- */
+function renderTaskDetailModal(id){
+  const a = STATE.activities.find(x=>x.id===id);
+  if(!a) return `<div class="overlay" id="overlay"><div class="modal"><p>This task could not be found — it may have been deleted.</p><div class="modal-actions"><button class="btn-ghost" id="modal-cancel">Close</button></div></div></div>`;
+  const meta = TEAM_META[a.team];
+  const r = getResources(a.team).find(x=>x.id===a.resourceId);
+  const overdue = isOverdue(a);
+  const comments = a.comments || [];
+  const isAdmin = STATE.role==='admin';
+  return `<div class="overlay" id="overlay"><div class="modal" style="max-width:540px;">
+    <h3><span class="ticket-no" style="font-size:12px;">#${a.ticketNo||'—'}</span> Task Detail</h3>
+    <div class="sub" style="margin-bottom:12px;">${escapeHtml(r?r.name:'—')} · ${meta.label} · ${fmtDate(a.date)}</div>
+    ${(a.employeeId||a.employeeName) ? `<div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px;">${a.employeeId?escapeHtml(a.employeeId)+' · ':''}${escapeHtml(a.employeeName||'')}</div>` : ''}
+    <div style="font-size:14.5px;font-weight:600;margin-bottom:12px;line-height:1.5;">${escapeHtml(a.task)}</div>
+    <div class="tags-row" style="margin-bottom:14px;">
+      <span class="chip">${escapeHtml(a.category)}</span>
+      <span class="chip ${a.type==='Initiative'?'type-initiative':''}">${a.type||'Task'}</span>
+      <span class="chip">${a.priority}</span>
+      ${taMetricChips(a)}
+      ${timeSpentChip(a)}
+      <span class="chip ${overdue?'tat-overdue':''}">TAT: ${a.tat?fmtDateShort(a.tat):'—'}${overdue?' ⚠':''}</span>
+      <span class="status-select ${statusClass(a.status)}" style="display:inline-block;">${a.status}</span>
+    </div>
+    ${a.nextDayPlan ? `<div class="report-note" style="margin-bottom:14px;"><b>Next Day Plan</b>${escapeHtml(a.nextDayPlan)}</div>` : ''}
+    <div class="subhead" style="margin-top:4px;">Comments</div>
+    <div class="comment-thread" style="margin-top:8px;">
+      ${comments.length? comments.map(c=>`<div class="comment-bubble ${c.author==='Admin'?'from-admin':'from-member'}"><b>${escapeHtml(c.author)}</b> <span class="comment-time">${fmtDateTime(c.at)}</span><div>${escapeHtml(c.text)}</div></div>`).join('') : '<div class="empty-note">No comments yet.</div>'}
+      <div class="comment-input-row">
+        <textarea id="comment-input-${a.id}" placeholder="${isAdmin?'Ask for clarification…':'Reply…'}"></textarea>
+        <button class="btn-ghost" data-comment-post="${a.id}" data-comment-role="${isAdmin?'admin':'member'}">Post</button>
+      </div>
+    </div>
+    <div class="modal-actions"><button class="btn-ghost" id="modal-cancel">Close</button></div>
+  </div></div>`;
+}
+function renderNeedsResponseAlert(){
+  const items = STATE.activities.filter(a=>a.team===STATE.memberTeam && a.resourceId===STATE.memberResourceId && a.needsResponse);
+  return `<div class="overlay" id="overlay"><div class="modal" style="max-width:520px;border:3px solid var(--red);">
+    <h3 style="color:var(--red);">⚠ Admin needs your response</h3>
+    <div class="sub" style="margin-bottom:14px;">${items.length} of your task(s) have a question waiting — here's what's being asked:</div>
+    ${items.map(a=>{
+      const lastComment = (a.comments||[]).filter(c=>c.author==='Admin').slice(-1)[0];
+      return `<div class="report-note needs-response-row" style="margin-bottom:10px;cursor:pointer;" onclick="STATE.modal={type:'taskDetail', id:'${a.id}'}; render();">
+        <b>#${a.ticketNo||'—'} — ${escapeHtml(a.task)}</b>
+        ${lastComment ? `<div style="margin-top:4px;font-style:italic;">"${escapeHtml(lastComment.text)}"</div>` : ''}
+      </div>`;
+    }).join('')}
+    <div class="modal-actions"><button class="btn-primary" id="modal-cancel">Got it, I'll respond</button></div>
+  </div></div>`;
+}
+function renderModal(){
+  if(STATE.modal.type==='taskDetail') return renderTaskDetailModal(STATE.modal.id);
+  if(STATE.modal.type==='needsResponseAlert') return renderNeedsResponseAlert();
+  if(STATE.modal.type==='add'){
+    const team = STATE.modal.team; const meta = TEAM_META[team]; const resources = getResources(team);
+    return `<div class="overlay" id="overlay"><div class="modal">
+      <h3>Log Activity — ${meta.label}</h3>
+      <div class="field"><label>Resource</label><select id="f-resource">${resources.map(r=>`<option value="${r.id}" ${r.id===STATE.modal.resourceId?'selected':''}>${escapeHtml(r.name)}</option>`).join('')}</select></div>
+      ${team==='peopleOps' ? `<div class="field-row">
+        <div class="field"><label>Employee ID</label><input type="text" id="f-employee-id" placeholder="e.g. EMP-1042"></div>
+        <div class="field"><label>Employee Name</label><input type="text" id="f-employee-name" placeholder="e.g. Ahmed Raza"></div>
+      </div>` : ''}
+      <div class="field"><label>Task / Activity</label><textarea id="f-task" placeholder="e.g. Screened 6 CVs for Site Engineer role"></textarea></div>
+      <div class="field-row">
+        <div class="field"><label>Category</label><select id="f-category">${meta.categories.map(c=>`<option>${c}</option>`).join('')}</select></div>
+        <div class="field"><label>Type</label><select id="f-type">${TYPES.map(t=>`<option>${t}</option>`).join('')}</select></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Priority</label><select id="f-priority">${PRIORITIES.map(p=>`<option ${p==='Normal'?'selected':''}>${p}</option>`).join('')}</select></div>
+        <div class="field"><label>Status</label><select id="f-status">${STATUSES.map(s=>`<option ${s==='In Progress'?'selected':''}>${s}</option>`).join('')}</select></div>
+      </div>
+      ${team==='ta' ? `<div class="field-row">
+        <div class="field"><label>Job Drives Conducted</label><input type="number" min="0" id="f-drives" placeholder="0"></div>
+        <div class="field"><label>Screening</label><input type="number" min="0" id="f-screening" placeholder="0"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Phone Call</label><input type="number" min="0" id="f-phonecall" placeholder="0"></div>
+        <div class="field"><label>Shortlisting</label><input type="number" min="0" id="f-shortlisting" placeholder="0"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Resources Recommended</label><input type="number" min="0" id="f-recommended" placeholder="0"></div>
+        <div class="field"><label>Interviews (Technical)</label><input type="number" min="0" id="f-interviews-tech" placeholder="0"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Interviews (Panel)</label><input type="number" min="0" id="f-interviews-panel" placeholder="0"></div>
+        <div class="field"><label>Offer Accepted</label><input type="number" min="0" id="f-offer-accepted" placeholder="0"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Offer Declined</label><input type="number" min="0" id="f-offer-declined" placeholder="0"></div>
+        <div class="field"><label>Hires</label><input type="number" min="0" id="f-hires" placeholder="0"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Hire Type</label><select id="f-hire-type"><option value="">N/A</option><option>Technical</option><option>Non-Technical</option></select></div>
+        <div class="field"></div>
+      </div>` : ''}
+      <div class="field-row">
+        <div class="field"><label>TAT Deadline (locked after save)</label><input type="date" id="f-tat"></div>
+        <div class="field"><label>Date</label><input type="date" id="f-date" value="${todayStr()}"></div>
+      </div>
+      <div class="field"><label>Time Spent on this task (hours, optional)</label><input type="number" min="0" step="0.25" id="f-time-spent" placeholder="e.g. 1.5"></div>
+      <div class="field"><label>Next Day Plan (optional)</label><textarea id="f-next-day-plan" placeholder="What's planned for tomorrow…"></textarea></div>
+      <div class="modal-actions"><button class="btn-ghost" id="modal-cancel">Cancel</button><button class="btn-primary" id="modal-save">Save Activity</button></div>
+    </div></div>`;
+  }
+  if(STATE.modal.type==='settings'){
+    return `<div class="overlay" id="overlay"><div class="modal">
+      <h3>Settings</h3>
+      <div class="settings-block">
+        <h4>People Operations — rename</h4>
+        ${STATE.config.peopleOps.map(r=>`<input data-cfg="peopleOps|${r.id}" value="${escapeHtml(r.name)}">`).join('')}
+        <div class="add-resource-row"><input id="new-po-name" placeholder="New member name"><button class="btn-ghost" id="add-po">＋ Add</button></div>
+      </div>
+      <div class="settings-block">
+        <h4>Talent Acquisition — rename</h4>
+        ${STATE.config.ta.map(r=>`<input data-cfg="ta|${r.id}" value="${escapeHtml(r.name)}">`).join('')}
+        <div class="add-resource-row"><input id="new-ta-name" placeholder="New member name"><button class="btn-ghost" id="add-ta">＋ Add</button></div>
+      </div>
+      <div class="settings-block">
+        <h4>Weekly Off Day</h4>
+        <select id="weekly-off">${DAY_NAMES.map((d,i)=>`<option value="${i}" ${i===STATE.config.weeklyOff?'selected':''}>${d}</option>`).join('')}</select>
+      </div>
+      <div class="settings-block">
+        <h4>Alternate Saturday Off</h4>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;margin-bottom:8px;">
+          <input type="checkbox" id="alt-sat-off" ${STATE.config.altSaturdayOff?'checked':''} style="width:auto;">
+          Every other Saturday is off
+        </label>
+        <div class="field"><label>Pick one Saturday you know is OFF (sets the pattern)</label><input type="date" id="alt-sat-anchor" value="${STATE.config.altSaturdayAnchor||''}"></div>
+        <div class="lock-note">The system alternates from that date: that Saturday off, the next one working, and so on — applied automatically to Today / Week / Month tracking and to member backfill.</div>
+      </div>
+      <div class="settings-block">
+        <h4>Shift & Productivity Settings</h4>
+        <div class="field-row">
+          <div class="field"><label>Shift Start</label><input type="time" id="shift-start" value="${STATE.config.shiftStart}"></div>
+          <div class="field"><label>Shift End</label><input type="time" id="shift-end" value="${STATE.config.shiftEnd}"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Break (minutes)</label><input type="number" min="0" id="break-minutes" value="${STATE.config.breakMinutes}"></div>
+          <div class="field"><label>Target Hours / Shift</label><input type="number" min="0" step="0.5" id="target-hours" value="${STATE.config.targetHours}"></div>
+        </div>
+        <div class="lock-note">Used in the Productivity tab to calculate hours worked (from Clock In/Out) and compare against your shift target. An overnight shift (e.g. 6 PM–3 AM) is handled automatically.</div>
+      </div>
+      <div class="settings-block">
+        <h4>Change Admin PIN</h4>
+        <div class="field-row"><div class="field"><input type="password" id="new-pin" placeholder="New PIN"></div><div class="field"><input type="password" id="new-pin-confirm" placeholder="Confirm PIN"></div></div>
+      </div>
+      <div class="modal-actions"><button class="btn-ghost" id="modal-cancel">Close</button><button class="btn-primary" id="modal-save-settings">Save All</button></div>
+    </div></div>`;
+  }
+  if(STATE.modal.type==='help'){
+    return `<div class="overlay" id="overlay"><div class="modal" style="max-width:520px;">
+      <h3>${STATE.role==='admin' ? 'How to Use — Admin Guide' : 'How to Use — Team Member Guide'}</h3>
+      ${STATE.role==='admin' ? helpAdminContent() : helpMemberContent()}
+      <div class="modal-actions"><button class="btn-primary" id="modal-cancel">Got it</button></div>
+    </div></div>`;
+  }
+  return '';
+}
+
+function helpStep(n, title, body){
+  return `<div style="display:flex;gap:11px;margin-bottom:14px;">
+    <div style="flex-shrink:0;width:24px;height:24px;border-radius:7px;background:var(--navy);color:#fff;font-family:var(--mono);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">${n}</div>
+    <div><div style="font-weight:700;font-size:13px;margin-bottom:2px;">${title}</div><div style="font-size:12.5px;color:var(--text-muted);line-height:1.5;">${body}</div></div>
+  </div>`;
+}
+function helpAdminContent(){
+  return `
+  <div class="sub" style="margin-bottom:16px;">One-time setup, then this dashboard runs itself.</div>
+  ${helpStep(1,'Share the link','Send the pulse-tracker.html file to all 10 team members \u2014 it works in any regular browser, no Claude account or login needed on their end.')}
+  ${helpStep(2,'Change your PIN','Go to ⚙ Settings and replace the default PIN (1234) — this is what locks TAT editing and admin access.')}
+  ${helpStep(3,'Rename or add resources','In ⚙ Settings, rename the placeholder names to real team members, or add new joiners any time — no limit on team size.')}
+  ${helpStep(4,'Set your weekly off day','Also in ⚙ Settings — this keeps the "missed day" and backfill logic from wrongly flagging your actual off day.')}
+  ${helpStep(5,'Monitor without extra effort','Today / This Week / This Month tabs update automatically as the team logs activity. Overdue TAT and missed days are flagged for you, with analysis of what timely completion would improve — no manual review needed.')}
+  ${helpStep(6,'Edit a TAT if genuinely needed','Click the ✏ next to any TAT chip — this is admin-only and the only way a TAT date can change after it\'s first saved.')}
+  ${helpStep(7,'Month-end reporting','At month close, open the Month-End tab: it auto-splits Tasks vs Initiatives per resource and pulls in everyone\'s self-submitted written summary into one compiled view. Use Print to save as PDF for the CEO.')}
+  ${helpStep(8,'Ask for clarification on a task','Click "💬 Add comment" under any task to ask the team member a question. It shows up on their side next time they open the app, with a red dot until they reply — this only works when they next check the app, not as an instant push notification.')}
+  ${helpStep(9,'Time Spent tracking','Every task has an optional "Time Spent (hours)" field — fill it in to build a picture of where the day\'s time actually went, visible on each task.')}
+  <div class="report-note" style="margin-top:6px;"><b>Note</b>Only Admin can delete an entry (with a confirmation prompt) — team members cannot. Use this sparingly, for genuine mistakes or test data, since deleting removes the audit trail for that entry permanently.</div>`;
+}
+function helpMemberContent(){
+  return `
+  <div class="sub" style="margin-bottom:16px;">Takes under a minute a day.</div>
+  ${helpStep(1,'Log today\'s activity','Fill in what you worked on, pick a Category and Type (Task or Initiative), and Save. Do this before you leave for the day.')}
+  ${helpStep(2,'Catch up if you missed a day','If a previous working day has no entry, today\'s form locks to that missing date first — fill it in, then the next day unlocks automatically.')}
+  ${helpStep(3,'Set TAT carefully','If you add a TAT deadline, it locks after saving — only your Admin can change it later, so double check before saving.')}
+  ${helpStep(4,'Update status, don\'t re-add','If a task is still open, change its Status dropdown in "My Recent History" instead of logging it again.')}
+  ${helpStep(5,'Submit your month-end report','Near month close, go to "My Month-End Report", pick the month, and write a short summary of what you accomplished — this feeds directly into your team\'s compiled report.')}
+  ${helpStep(6,'Reply if Admin asks a question','If you see a red dot next to "💬" on one of your tasks, Admin has asked for clarification — open it under "My Recent History" and reply there.')}
+  ${helpStep(7,'Log time spent, if you can','When logging a task, "Time Spent (hours)" is optional but helpful — fill it in when you can to help build an accurate picture of your day.')}
+  <div class="report-note" style="margin-top:6px;"><b>Note</b>You cannot delete an entry once saved — only Admin can, in genuine cases. So make sure the task description is accurate before hitting Save.</div>`;
+}
+
+/* ================= MEMBER APP ================= */
+function renderMemberApp(){
+  const team = STATE.memberTeam, resourceId = STATE.memberResourceId;
+  const resource = getResources(team).find(r=>r.id===resourceId);
+  const meta = TEAM_META[team];
+  const loggedToday = hasLoggedToday(team, resourceId);
+  const backfillDate = getBackfillRequired(team, resourceId);
+  const formDate = backfillDate || todayStr();
+  const todaysItems = activitiesFor(team, resourceId, todayStr());
+  const month = STATE.memberReportMonth || currentMonthStr();
+  const existingReport = STATE.monthlyReports.find(x=>x.team===team && x.resourceId===resourceId && x.month===month);
+  const recent = STATE.activities.filter(a=>a.team===team && a.resourceId===resourceId).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
+  const needsResponseCount = STATE.activities.filter(a=>a.team===team && a.resourceId===resourceId && a.needsResponse).length;
+
+  return `
+  ${renderHeader('member')}
+  <div class="panel" style="margin-bottom:14px;">
+    <div style="font-size:14px;font-weight:700;">${escapeHtml(resource.name)} · ${meta.label}</div>
+  </div>
+  ${!loggedToday ? `<div class="banner alert no-print"><span>⚠ You haven't logged today's (${fmtDate(todayStr())}) activity yet. You'll get a reminder if you try to close this tab.</span></div>` : ''}
+  ${backfillDate ? `<div class="banner alert no-print"><span>⛔ Your activity for ${fmtDate(backfillDate)} is missing — add that first, then ${backfillDate<todayStr()?'the next day':'today'} will unlock.</span></div>` : ''}
+  ${needsResponseCount>0 ? `<div class="banner alert no-print"><span>💬 Admin asked for clarification on <b>${needsResponseCount}</b> of your task(s) — check "My Recent History" below and reply.</span></div>` : ''}
+
+  <div class="panel">
+    <h3>${backfillDate? 'Add Missed Activity — '+fmtDate(backfillDate) : "Add Today's Activity"}</h3>
+    ${team==='peopleOps' ? `<div class="field-row">
+      <div class="field"><label>Employee ID</label><input type="text" id="m-employee-id" placeholder="e.g. EMP-1042"></div>
+      <div class="field"><label>Employee Name</label><input type="text" id="m-employee-name" placeholder="e.g. Ahmed Raza"></div>
+    </div>` : ''}
+    <div class="field"><label>Task / Activity</label><textarea id="m-task" placeholder="What did you work on today…"></textarea></div>
+    <div class="field-row">
+      <div class="field"><label>Category</label><select id="m-category">${meta.categories.map(c=>`<option>${c}</option>`).join('')}</select></div>
+      <div class="field"><label>Type</label><select id="m-type">${TYPES.map(t=>`<option>${t}</option>`).join('')}</select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Priority</label><select id="m-priority">${PRIORITIES.map(p=>`<option ${p==='Normal'?'selected':''}>${p}</option>`).join('')}</select></div>
+      <div class="field"><label>Status</label><select id="m-status">${STATUSES.map(s=>`<option ${s==='In Progress'?'selected':''}>${s}</option>`).join('')}</select></div>
+    </div>
+    ${team==='ta' ? `<div class="field-row">
+      <div class="field"><label>Job Drives Conducted</label><input type="number" min="0" id="m-drives" placeholder="0"></div>
+      <div class="field"><label>Screening</label><input type="number" min="0" id="m-screening" placeholder="0"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Phone Call</label><input type="number" min="0" id="m-phonecall" placeholder="0"></div>
+      <div class="field"><label>Shortlisting</label><input type="number" min="0" id="m-shortlisting" placeholder="0"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Resources Recommended</label><input type="number" min="0" id="m-recommended" placeholder="0"></div>
+      <div class="field"><label>Interviews (Technical)</label><input type="number" min="0" id="m-interviews-tech" placeholder="0"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Interviews (Panel)</label><input type="number" min="0" id="m-interviews-panel" placeholder="0"></div>
+      <div class="field"><label>Offer Accepted</label><input type="number" min="0" id="m-offer-accepted" placeholder="0"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Offer Declined</label><input type="number" min="0" id="m-offer-declined" placeholder="0"></div>
+      <div class="field"><label>Hires</label><input type="number" min="0" id="m-hires" placeholder="0"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Hire Type</label><select id="m-hire-type"><option value="">N/A</option><option>Technical</option><option>Non-Technical</option></select></div>
+      <div class="field"></div>
+    </div>` : ''}
+    <div class="field-row">
+      <div class="field"><label>TAT Deadline (optional — locked after save, only Admin can change it)</label><input type="date" id="m-tat"></div>
+      <div class="field"><label>Date</label><input type="date" id="m-date" value="${formDate}" min="${formDate}" max="${formDate}" disabled><div class="lock-note">Sequential entry — only this date is allowed right now.</div></div>
+    </div>
+    <div class="field"><label>Time Spent on this task (hours, optional)</label><input type="number" min="0" step="0.25" id="m-time-spent" placeholder="e.g. 1.5"></div>
+    <div class="field"><label>Next Day Plan (optional)</label><textarea id="m-next-day-plan" placeholder="What's planned for tomorrow…"></textarea></div>
+    <div class="modal-actions" style="justify-content:flex-start;"><button class="btn-primary" id="m-save">Save Activity</button></div>
+  </div>
+
+  <div class="panel">
+    <h3>Today's Log</h3>
+    ${todaysItems.length? todaysItems.map(a=>activityRowHtml(a,false)).join('') : '<div class="empty-note">Nothing logged yet.</div>'}
+  </div>
+
+  <div class="panel">
+    <h3>My Recent History</h3>
+    ${recent.length? recent.map(a=>`<div class="activity-row ${a.needsResponse?'needs-response-row':''}"><div class="activity-main"><div style="font-size:11px;color:var(--text-muted);margin-bottom:2px;">${fmtDate(a.date)}</div>${activityRowInner(a)}</div></div>`).join('') : '<div class="empty-note">No history yet.</div>'}
+  </div>
+
+  <div class="panel">
+    <h3>My Month-End Report</h3>
+    <div class="sub">Select a month and write your summary — an overview of completed tasks and key initiatives.</div>
+    <div class="field" style="max-width:200px;"><label>Month</label><input type="month" id="mr-month" value="${month}"></div>
+    <div class="field"><label>Summary</label><textarea id="mr-summary" style="min-height:100px;" placeholder="What did you achieve this month...">${existingReport? escapeHtml(existingReport.summary):''}</textarea></div>
+    <button class="btn-primary" id="mr-save">Save Month-End Report</button>
+  </div>
+  ${STATE.modal ? renderModal() : ''}
+  `;
+}
+function activityRowInner(a){
+  const overdue = isOverdue(a);
+  return `${(a.employeeId||a.employeeName) ? `<div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-bottom:2px;">${a.employeeId?escapeHtml(a.employeeId)+' · ':''}${escapeHtml(a.employeeName||'')}</div>` : ''}
+    <button class="activity-task-link" onclick="openTaskDetail('${a.id}')"><span class="ticket-no">#${a.ticketNo||'—'}</span>${escapeHtml(a.task)}</button>
+    <div class="tags-row">
+      <span class="chip">${escapeHtml(a.category)}</span>
+      <span class="chip ${a.type==='Initiative'?'type-initiative':''}">${a.type||'Task'}</span>
+      ${taMetricChips(a)}
+      ${timeSpentChip(a)}
+      <span class="chip ${overdue?'tat-overdue':''}">TAT: ${a.tat?fmtDateShort(a.tat):'—'}${overdue?' ⚠':''}</span>
+      <select class="status-select ${statusClass(a.status)}" data-status-id="${a.id}">${STATUSES.map(s=>`<option value="${s}" ${s===a.status?'selected':''}>${s}</option>`).join('')}</select>
+    </div>
+    ${commentThreadHtml(a, false)}`;
+}
+
+/* ---------- EVENTS ---------- */
+function attachAdminEvents(){
+  document.querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>{ STATE.currentTeam=b.dataset.team; render(); });
+  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{ STATE.currentView=b.dataset.view; render(); });
+  const dismiss = document.getElementById('dismiss-banner'); if(dismiss) dismiss.onclick=()=>{ STATE.bannerDismissed=true; render(); };
+  const btnAdd = document.getElementById('btn-add'); if(btnAdd) btnAdd.onclick=()=>{ STATE.modal={type:'add', team:STATE.currentTeam, resourceId:getResources(STATE.currentTeam)[0].id}; render(); };
+  const btnSettings = document.getElementById('btn-settings'); if(btnSettings) btnSettings.onclick=()=>{ STATE.modal={type:'settings'}; render(); };
+  const btnSwitch = document.getElementById('btn-switch'); if(btnSwitch) btnSwitch.onclick=()=>{ STATE.role=null; STATE.gateStep='pick'; STATE.modal=null; render(); };
+  const btnHelp = document.getElementById('btn-help'); if(btnHelp) btnHelp.onclick=()=>{ STATE.modal={type:'help'}; render(); };
+  const btnRefresh = document.getElementById('btn-refresh'); if(btnRefresh) btnRefresh.onclick=()=>{ refreshFromServer(); };
+  const meMonth = document.getElementById('me-month'); if(meMonth) meMonth.onchange=()=>{ STATE.reportMonth=meMonth.value; render(); };
+  const prodDate = document.getElementById('prod-date'); if(prodDate) prodDate.onchange=()=>{ STATE.productivityDate=prodDate.value; render(); };
+
+  const cancel = document.getElementById('modal-cancel'); if(cancel) cancel.onclick=()=>{ STATE.modal=null; render(); };
+  const overlay = document.getElementById('overlay'); if(overlay) overlay.onclick=(e)=>{ if(e.target.id==='overlay'){ STATE.modal=null; render(); } };
+
+  const save = document.getElementById('modal-save');
+  if(save) save.onclick=async ()=>{
+    const task = document.getElementById('f-task').value.trim();
+    if(!task){ alert('Please enter a task description.'); return; }
+    const activity = { id: uid(), ticketNo: nextTicketNo(), team: STATE.modal.team, resourceId: document.getElementById('f-resource').value,
+      employeeId: STATE.modal.team==='peopleOps' ? (document.getElementById('f-employee-id').value.trim()||null) : null,
+      employeeName: STATE.modal.team==='peopleOps' ? (document.getElementById('f-employee-name').value.trim()||null) : null,
+      task, category: document.getElementById('f-category').value, type: document.getElementById('f-type').value,
+      priority: document.getElementById('f-priority').value, status: document.getElementById('f-status').value,
+      interviewsConducted: null,
+      candidatesCalled: null,
+      jobDrivesConducted: STATE.modal.team==='ta' ? (parseInt(document.getElementById('f-drives').value,10)||0) : null,
+      screeningCount: STATE.modal.team==='ta' ? (parseInt(document.getElementById('f-screening').value,10)||0) : null,
+      phoneCallCount: STATE.modal.team==='ta' ? (parseInt(document.getElementById('f-phonecall').value,10)||0) : null,
+      shortlistingCount: STATE.modal.team==='ta' ? (parseInt(document.getElementById('f-shortlisting').value,10)||0) : null,
+      resourcesRecommended: STATE.modal.team==='ta' ? (parseInt(document.getElementById('f-recommended').value,10)||0) : null,
+      interviewsTechnical: STATE.modal.team==='ta' ? (parseInt(document.getElementById('f-interviews-tech').value,10)||0) : null,
+      interviewsPanel: STATE.modal.team==='ta' ? (parseInt(document.getElementById('f-interviews-panel').value,10)||0) : null,
+      offersAccepted: STATE.modal.team==='ta' ? (parseInt(document.getElementById('f-offer-accepted').value,10)||0) : null,
+      offersDeclined: STATE.modal.team==='ta' ? (parseInt(document.getElementById('f-offer-declined').value,10)||0) : null,
+      hiresMade: STATE.modal.team==='ta' ? (parseInt(document.getElementById('f-hires').value,10)||0) : null,
+      hireType: STATE.modal.team==='ta' ? (document.getElementById('f-hire-type').value || null) : null,
+      tat: document.getElementById('f-tat').value || null, date: document.getElementById('f-date').value || todayStr(),
+      nextDayPlan: document.getElementById('f-next-day-plan').value.trim() || null,
+      timeSpent: parseFloat(document.getElementById('f-time-spent').value) || null,
+      comments: [], needsResponse: false,
+      createdAt: new Date().toISOString() };
+    STATE.activities.push(activity); STATE.modal=null; render(); await saveActivities();
+  };
+
+  const saveSettings = document.getElementById('modal-save-settings');
+  if(saveSettings) saveSettings.onclick=async ()=>{
+    document.querySelectorAll('[data-cfg]').forEach(inp=>{
+      const [team,id] = inp.dataset.cfg.split('|');
+      const r = STATE.config[team].find(x=>x.id===id);
+      if(r) r.name = inp.value.trim() || r.name;
+    });
+    const newPoName = document.getElementById('new-po-name').value.trim();
+    if(newPoName) STATE.config.peopleOps.push({id:'po'+uid(), name:newPoName});
+    const newTaName = document.getElementById('new-ta-name').value.trim();
+    if(newTaName) STATE.config.ta.push({id:'ta'+uid(), name:newTaName});
+    STATE.config.weeklyOff = parseInt(document.getElementById('weekly-off').value, 10);
+    const altSatOff = document.getElementById('alt-sat-off').checked;
+    const altSatAnchor = document.getElementById('alt-sat-anchor').value;
+    if(altSatOff){
+      if(!altSatAnchor){ alert('Please pick a known OFF Saturday to set the alternate-Saturday pattern.'); return; }
+      if(new Date(altSatAnchor+'T00:00:00').getDay()!==6){ alert('That date is not a Saturday. Please pick an actual Saturday.'); return; }
+    }
+    STATE.config.altSaturdayOff = altSatOff;
+    STATE.config.altSaturdayAnchor = altSatAnchor || null;
+    STATE.config.shiftStart = document.getElementById('shift-start').value || STATE.config.shiftStart;
+    STATE.config.shiftEnd = document.getElementById('shift-end').value || STATE.config.shiftEnd;
+    STATE.config.breakMinutes = parseInt(document.getElementById('break-minutes').value,10) || 0;
+    STATE.config.targetHours = parseFloat(document.getElementById('target-hours').value) || 8;
+    const newPin = document.getElementById('new-pin').value.trim();
+    const newPinConfirm = document.getElementById('new-pin-confirm').value.trim();
+    if(newPin){
+      if(newPin!==newPinConfirm){ alert('PINs do not match, please try again.'); return; }
+      STATE.config.adminPin = newPin;
+    }
+    STATE.modal=null; render(); await saveConfig();
+  };
+
+  const addPo = document.getElementById('add-po'); if(addPo) addPo.onclick=async ()=>{
+    const val = document.getElementById('new-po-name').value.trim();
+    if(!val) return;
+    STATE.config.peopleOps.push({id:'po'+uid(), name:val});
+    document.getElementById('new-po-name').value='';
+    render(); STATE.modal={type:'settings'}; render(); await saveConfig();
+  };
+  const addTa = document.getElementById('add-ta'); if(addTa) addTa.onclick=async ()=>{
+    const val = document.getElementById('new-ta-name').value.trim();
+    if(!val) return;
+    STATE.config.ta.push({id:'ta'+uid(), name:val});
+    document.getElementById('new-ta-name').value='';
+    render(); STATE.modal={type:'settings'}; render(); await saveConfig();
+  };
+
+  document.querySelectorAll('[data-status-id]').forEach(sel=>{
+    sel.onchange = async ()=>{ const a = STATE.activities.find(x=>x.id===sel.dataset.statusId); if(a) a.status = sel.value; render(); await saveActivities(); };
+  });
+  document.querySelectorAll('[data-tatedit]').forEach(btn=>{
+    btn.onclick = async (e)=>{
+      e.stopPropagation();
+      const a = STATE.activities.find(x=>x.id===btn.dataset.tatedit);
+      if(!a) return;
+      const val = prompt('New TAT date (YYYY-MM-DD), leave blank to remove:', a.tat||'');
+      if(val===null) return;
+      if(val==='') a.tat=null;
+      else if(/^\d{4}-\d{2}-\d{2}$/.test(val)) a.tat=val;
+      else { alert('Invalid format. Please use YYYY-MM-DD.'); return; }
+      render(); await saveActivities();
+    };
+  });
+  document.querySelectorAll('[data-clockedit]').forEach(btn=>{
+    // Clock In/Out & Productivity feature is temporarily disabled — no matching elements will exist, this is a harmless no-op.
+    btn.onclick = ()=>{};
+  });
+  document.querySelectorAll('[data-del]').forEach(btn=>{
+    btn.onclick = async (e)=>{
+      e.stopPropagation();
+      const a = STATE.activities.find(x=>x.id===btn.dataset.del);
+      if(!a) return;
+      const confirmed = confirm(`Delete this entry permanently?\n\n"${a.task}"\n\nThis cannot be undone.`);
+      if(!confirmed) return;
+      STATE.deletedActivityIds.add(btn.dataset.del);
+      STATE.activities = STATE.activities.filter(x=>x.id!==btn.dataset.del);
+      render(); await saveActivities();
+    };
+  });
+  attachCommentEvents('admin');
+}
+
+/* Shared by Admin and Member views: expand/collapse a comment thread, and post a new comment */
+function attachCommentEvents(role){
+  document.querySelectorAll('[data-comment-toggle]').forEach(btn=>{
+    btn.onclick = (e)=>{
+      e.stopPropagation();
+      const id = btn.dataset.commentToggle;
+      if(STATE.openThreads.has(id)) STATE.openThreads.delete(id); else STATE.openThreads.add(id);
+      render();
+    };
+  });
+  document.querySelectorAll('[data-comment-post]').forEach(btn=>{
+    btn.onclick = async (e)=>{
+      e.stopPropagation();
+      const id = btn.dataset.commentPost;
+      const a = STATE.activities.find(x=>x.id===id);
+      if(!a) return;
+      const input = document.getElementById('comment-input-'+id);
+      const text = input.value.trim();
+      if(!text) return;
+      if(!a.comments) a.comments = [];
+      let authorName;
+      if(role==='admin'){
+        authorName = 'Admin';
+        a.needsResponse = true;
+      } else {
+        const r = getResources(STATE.memberTeam).find(x=>x.id===STATE.memberResourceId);
+        authorName = r ? r.name : 'Team Member';
+        a.needsResponse = false;
+      }
+      a.comments.push({ id: uid(), author: authorName, text, at: new Date().toISOString() });
+      STATE.openThreads.add(id);
+      render();
+      await saveActivities();
+    };
+  });
+}
+
+function attachMemberEvents(){
+  const btnSwitch = document.getElementById('btn-switch'); if(btnSwitch) btnSwitch.onclick=()=>{ STATE.role=null; STATE.gateStep='pick'; STATE.memberTeam=null; STATE.memberResourceId=null; render(); };
+  const btnHelp = document.getElementById('btn-help'); if(btnHelp) btnHelp.onclick=()=>{ STATE.modal={type:'help'}; render(); };
+  const btnRefresh = document.getElementById('btn-refresh'); if(btnRefresh) btnRefresh.onclick=()=>{ refreshFromServer(); };
+  const cancel = document.getElementById('modal-cancel'); if(cancel) cancel.onclick=()=>{ STATE.modal=null; render(); };
+  const overlay = document.getElementById('overlay'); if(overlay) overlay.onclick=(e)=>{ if(e.target.id==='overlay'){ STATE.modal=null; render(); } };
+  const save = document.getElementById('m-save');
+  if(save) save.onclick=async ()=>{
+    const task = document.getElementById('m-task').value.trim();
+    if(!task){ alert('Please enter a task description.'); return; }
+    const activity = { id: uid(), ticketNo: nextTicketNo(), team: STATE.memberTeam, resourceId: STATE.memberResourceId,
+      employeeId: STATE.memberTeam==='peopleOps' ? (document.getElementById('m-employee-id').value.trim()||null) : null,
+      employeeName: STATE.memberTeam==='peopleOps' ? (document.getElementById('m-employee-name').value.trim()||null) : null,
+      task, category: document.getElementById('m-category').value, type: document.getElementById('m-type').value,
+      priority: document.getElementById('m-priority').value, status: document.getElementById('m-status').value,
+      interviewsConducted: null,
+      candidatesCalled: null,
+      jobDrivesConducted: STATE.memberTeam==='ta' ? (parseInt(document.getElementById('m-drives').value,10)||0) : null,
+      screeningCount: STATE.memberTeam==='ta' ? (parseInt(document.getElementById('m-screening').value,10)||0) : null,
+      phoneCallCount: STATE.memberTeam==='ta' ? (parseInt(document.getElementById('m-phonecall').value,10)||0) : null,
+      shortlistingCount: STATE.memberTeam==='ta' ? (parseInt(document.getElementById('m-shortlisting').value,10)||0) : null,
+      resourcesRecommended: STATE.memberTeam==='ta' ? (parseInt(document.getElementById('m-recommended').value,10)||0) : null,
+      interviewsTechnical: STATE.memberTeam==='ta' ? (parseInt(document.getElementById('m-interviews-tech').value,10)||0) : null,
+      interviewsPanel: STATE.memberTeam==='ta' ? (parseInt(document.getElementById('m-interviews-panel').value,10)||0) : null,
+      offersAccepted: STATE.memberTeam==='ta' ? (parseInt(document.getElementById('m-offer-accepted').value,10)||0) : null,
+      offersDeclined: STATE.memberTeam==='ta' ? (parseInt(document.getElementById('m-offer-declined').value,10)||0) : null,
+      hiresMade: STATE.memberTeam==='ta' ? (parseInt(document.getElementById('m-hires').value,10)||0) : null,
+      hireType: STATE.memberTeam==='ta' ? (document.getElementById('m-hire-type').value || null) : null,
+      tat: document.getElementById('m-tat').value || null, date: document.getElementById('m-date').value,
+      nextDayPlan: document.getElementById('m-next-day-plan').value.trim() || null,
+      timeSpent: parseFloat(document.getElementById('m-time-spent').value) || null,
+      comments: [], needsResponse: false,
+      createdAt: new Date().toISOString() };
+    STATE.activities.push(activity); render(); await saveActivities();
+  };
+  document.querySelectorAll('[data-status-id]').forEach(sel=>{
+    sel.onchange = async ()=>{ const a = STATE.activities.find(x=>x.id===sel.dataset.statusId); if(a) a.status = sel.value; render(); await saveActivities(); };
+  });
+  const mrMonth = document.getElementById('mr-month'); if(mrMonth) mrMonth.onchange=()=>{ STATE.memberReportMonth = mrMonth.value; render(); };
+  const mrSave = document.getElementById('mr-save'); if(mrSave) mrSave.onclick=async ()=>{
+    const month = document.getElementById('mr-month').value;
+    const summary = document.getElementById('mr-summary').value.trim();
+    let rep = STATE.monthlyReports.find(x=>x.team===STATE.memberTeam && x.resourceId===STATE.memberResourceId && x.month===month);
+    if(rep){ rep.summary = summary; rep.submittedAt = new Date().toISOString(); }
+    else { STATE.monthlyReports.push({ id:uid(), team:STATE.memberTeam, resourceId:STATE.memberResourceId, month, summary, submittedAt:new Date().toISOString() }); }
+    STATE.memberReportMonth = month;
+    render(); await saveMonthlyReports();
+  };
+  attachCommentEvents('member');
+}
+
+loadData();
+</script>
+</body>
+</html>
