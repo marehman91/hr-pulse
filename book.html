@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book Your Interview — The Value Engineering</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#141414;--red:#C1233A;--red-l:#FBE4E3;--bg:#F1F3F8;--card:#fff;--muted:#666F82;--border:#E3E6EE;--green:#2E9E5B;--green-l:#E2F5E9;--sans:'Inter',system-ui,-apple-system,sans-serif;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+  header{background:var(--ink);color:#fff;padding:22px 20px}
+  header .wrap{max-width:760px;margin:0 auto}
+  header small{color:#f3a3ae;font-weight:700;letter-spacing:.12em;font-size:11px;text-transform:uppercase}
+  header h1{margin:6px 0 4px;font-size:22px}
+  header p{margin:0;color:#c9ccd4;font-size:13.5px}
+  main{max-width:760px;margin:22px auto 60px;padding:0 16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px}
+  .step{font-size:11px;font-weight:700;color:var(--red);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+  h2{font-size:16px;margin:0 0 14px}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opt{border:1px solid var(--border);background:#fff;border-radius:10px;padding:10px 14px;font:600 13.5px var(--sans);cursor:pointer;color:var(--ink)}
+  .opt:hover{border-color:#bbb}
+  .opt.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .opt:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+  .opt .sub{display:block;font-weight:500;font-size:11.5px;opacity:.75;margin-top:2px}
+  label{display:block;font-size:12.5px;font-weight:600;margin:12px 0 5px}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;font:14px var(--sans)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .btn{background:var(--red);color:#fff;border:none;border-radius:10px;padding:13px 20px;font:700 15px var(--sans);cursor:pointer;width:100%;margin-top:18px}
+  .btn:disabled{opacity:.5;cursor:wait}
+  .note{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.5}
+  .err{background:var(--red-l);color:#8a1426;border-radius:9px;padding:10px 12px;font-size:13px;margin-top:12px}
+  .ok{background:var(--green-l);border:1px solid #bfe6cd;border-radius:14px;padding:22px}
+  .ok h2{color:var(--green)}
+  .ok table{border-collapse:collapse;width:100%;font-size:14px}
+  .ok td{padding:7px 0;border-bottom:1px solid #d4eedd;vertical-align:top}
+  .ok td:first-child{color:var(--muted);width:130px}
+  .ok a{color:var(--red);font-weight:600;word-break:break-all}
+  .empty{color:var(--muted);font-size:13.5px}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin:30px 0}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <small>The Value Engineering · Careers</small>
+  <h1>Book your interview</h1>
+  <p>Pick a time that suits you. All times are Pakistan time (PKT). It takes less than a minute.</p>
+</div></header>
+<main id="app"><div class="card empty">Loading available slots…</div></main>
+<footer>The Value Engineering · 5th Floor, Civic Centre, Bahria Town Phase 4, Rawalpindi</footer>
+
+<script>
+/* ---------- Storage: same Supabase table as HR Pulse ---------- */
+const SB_URL = "https://envwfxcaaqgrfpqssgmm.supabase.co/rest/v1/pulse_data";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVudndmeGNhYXFncmZwcXNzZ21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgyOTMyMzQsImV4cCI6MjEwMzg2OTIzNH0.-5kgoJoFCbCRZGD7Khg7jtUHQtDN2SZMeEa7gV93wk0";
+const H = {apikey:SB_KEY, Authorization:'Bearer '+SB_KEY, 'Content-Type':'application/json'};
+
+const DEFAULT_CFG = {
+  positions:[
+    {id:'structural', name:'Structural Engineer', owners:['ammarah']},
+    {id:'trainee', name:'Trainee Civil Engineer', owners:['ahmad','mubashir']},
+    {id:'cs', name:'Customer Success Associate', owners:['husnain']}
+  ],
+  owners:[
+    {id:'ammarah', name:'Ammarah Ahsen', zoom:''},
+    {id:'ahmad', name:'Syed Ahmad Ali', zoom:''},
+    {id:'mubashir', name:'Mubashir Hussain', zoom:''},
+    {id:'husnain', name:'Muhammad Husnain', zoom:''}
+  ],
+  startHour:15, endHour:18, slotMinutes:30, interviewMinutes:20,
+  workDays:[1,2,3,4,5], daysAhead:10, minNoticeHours:3, blockedDates:[],
+  office:'The Value Engineering, 5th Floor, Civic Centre, Bahria Town Phase 4, Rawalpindi',
+  mapLink:'https://maps.google.com/?q=Bahria+Town+Civic+Centre+Rawalpindi'
+};
+
+async function sb(path, opt){
+  for(let i=1;i<=4;i++){
+    try{ const r = await fetch(SB_URL+path, Object.assign({headers:H}, opt||{})); return r; }
+    catch(e){ if(i===4) throw e; await new Promise(s=>setTimeout(s,400*i)); }
+  }
+}
+async function loadCfg(){
+  const r = await sb('?key=eq.booking_config&select=value');
+  if(!r.ok) throw new Error('read '+r.status);
+  const rows = await r.json();
+  if(!rows.length) return DEFAULT_CFG;
+  return Object.assign({}, DEFAULT_CFG, JSON.parse(rows[0].value||'{}'));
+}
+async function loadBookings(){
+  const r = await sb('?key=like.bk:*&select=key,value&limit=5000');
+  if(!r.ok) throw new Error('read '+r.status);
+  return (await r.json()).map(x=>{ try{return Object.assign({key:x.key}, JSON.parse(x.value));}catch(e){return null;} }).filter(Boolean);
+}
+
+/* ---------- Time helpers (always Pakistan time) ---------- */
+function pktNow(){ // returns {date:'YYYY-MM-DD', minutes: minutes since midnight}
+  const p = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+  const g = t=>p.find(x=>x.type===t).value;
+  return {date:`${g('year')}-${g('month')}-${g('day')}`, minutes:(+g('hour')%24)*60 + (+g('minute'))};
+}
+function addDays(d,n){ const x=new Date(d+'T00:00:00Z'); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); }
+function dow(d){ return new Date(d+'T00:00:00Z').getUTCDay(); }
+function fmtDate(d){ return new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}); }
+function fmtDateShort(d){ return new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}); }
+function fmtTime(t){ let [h,m]=t.split(':').map(Number); const ap=h>=12?'PM':'AM'; h=h%12||12; return `${h}:${String(m).padStart(2,'0')} ${ap}`; }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- State ---------- */
+const S = {cfg:null, bookings:[], pos:null, date:null, time:null, mode:'Online (Zoom)', busy:false, error:'', done:null};
+const params = new URLSearchParams(location.search);
+
+function slotsFor(posId){
+  const pos = S.cfg.positions.find(p=>p.id===posId); if(!pos) return {};
+  const now = pktNow(); const out = {};
+  const taken = {}; S.bookings.filter(b=>b.status!=='Cancelled').forEach(b=>{ taken[b.date+' '+b.time+' '+b.owner]=1; });
+  for(let i=0;i<=S.cfg.daysAhead;i++){
+    const d = addDays(now.date,i);
+    if(!S.cfg.workDays.includes(dow(d)) || S.cfg.blockedDates.includes(d)) continue;
+    const list=[];
+    for(let m=S.cfg.startHour*60; m+S.cfg.interviewMinutes<=S.cfg.endHour*60; m+=S.cfg.slotMinutes){
+      if(i===0 && m < now.minutes + S.cfg.minNoticeHours*60) continue;
+      const t = String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+      const free = pos.owners.filter(o=>!taken[d+' '+t+' '+o]);
+      list.push({time:t, free});
+    }
+    if(list.some(s=>s.free.length)) out[d]=list;
+  }
+  return out;
+}
+
+function render(){
+  const app = document.getElementById('app');
+  if(S.done){
+    const b=S.done, own=S.cfg.owners.find(o=>o.id===b.owner)||{};
+    const where = b.mode.startsWith('Online')
+      ? (own.zoom ? `<a href="${esc(/^https:\/\//.test(own.zoom)?own.zoom:'#')}">${esc(own.zoom)}</a>` : 'Your Zoom link will be emailed to you before the interview.')
+      : `${esc(S.cfg.office)}<br><a href="${esc(S.cfg.mapLink)}">Open in Google Maps</a>`;
+    app.innerHTML = `<div class="ok">
+      <h2>✓ Your interview is booked</h2>
+      <table>
+        <tr><td>Position</td><td><b>${esc(b.positionName)}</b></td></tr>
+        <tr><td>Date</td><td><b>${esc(fmtDate(b.date))}</b></td></tr>
+        <tr><td>Time</td><td><b>${esc(fmtTime(b.time))} PKT</b> (${S.cfg.interviewMinutes} minutes)</td></tr>
+        <tr><td>Mode</td><td>${esc(b.mode)}</td></tr>
+        <tr><td>Where</td><td>${where}</td></tr>
+        <tr><td>Interviewer</td><td>${esc(own.name||'')} · Talent Acquisition</td></tr>
+      </table>
+      <p class="note">Please take a screenshot of this page. Our team will also confirm by email or WhatsApp. ${b.mode.startsWith('On-site')?'Please bring a copy of your updated CV.':'Please join from a quiet place with your camera on.'}</p>
+      <a class="btn" style="display:block;text-align:center;text-decoration:none" id="ics" download="VE_Interview.ics">Add to my calendar</a>
+    </div>`;
+    const st = b.date.replace(/-/g,'')+'T'+b.time.replace(':','')+'00';
+    const [hh,mm]=b.time.split(':').map(Number); const e=hh*60+mm+S.cfg.interviewMinutes;
+    const en = b.date.replace(/-/g,'')+'T'+String(Math.floor(e/60)).padStart(2,'0')+String(e%60).padStart(2,'0')+'00';
+    const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//VE//Booking//EN','BEGIN:VEVENT','UID:'+b.key.replace(/[^a-z0-9]/gi,'')+'@ve','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;TZID=Asia/Karachi:'+st,'DTEND;TZID=Asia/Karachi:'+en,'SUMMARY:Interview – '+b.positionName+' | The Value Engineering','LOCATION:'+(b.mode.startsWith('Online')?(own.zoom||'Zoom'):S.cfg.office).replace(/,/g,'\\,'),'END:VEVENT','END:VCALENDAR'].join('\r\n');
+    document.getElementById('ics').href = 'data:text/calendar;charset=utf-8,'+encodeURIComponent(ics);
+    return;
+  }
+  const posBtns = S.cfg.positions.map(p=>`<button class="opt ${S.pos===p.id?'on':''}" data-pos="${p.id}">${esc(p.name)}</button>`).join('');
+  let html = `<div class="card"><div class="step">Step 1</div><h2>Which position are you interviewing for?</h2><div class="opts">${posBtns}</div></div>`;
+  if(S.pos){
+    const slots = slotsFor(S.pos); const days = Object.keys(slots);
+    if(!days.length){ html += `<div class="card empty">All slots for this position are booked right now. Please check again tomorrow or reply to our email and we will arrange a time.</div>`; }
+    else{
+      if(!S.date || !slots[S.date]) S.date = days[0];
+      html += `<div class="card"><div class="step">Step 2</div><h2>Choose a day</h2><div class="opts">${days.map(d=>`<button class="opt ${S.date===d?'on':''}" data-date="${d}">${esc(fmtDateShort(d))}<span class="sub">${slots[d].filter(s=>s.free.length).length} slots free</span></button>`).join('')}</div>
+        <div class="step" style="margin-top:18px">Step 3</div><h2>Choose a time (PKT)</h2><div class="opts">${slots[S.date].map(s=>`<button class="opt ${S.time===s.time?'on':''}" data-time="${s.time}" ${s.free.length?'':'disabled'}>${fmtTime(s.time)}</button>`).join('')}</div></div>`;
+      if(S.time){
+        html += `<div class="card"><div class="step">Step 4</div><h2>Your details</h2>
+          <div class="opts">${['Online (Zoom)','On-site (Rawalpindi office)'].map(m=>`<button class="opt ${S.mode===m?'on':''}" data-mode="${m}">${m}</button>`).join('')}</div>
+          <div class="grid2">
+            <div><label>Full name</label><input id="f-name" autocomplete="name" value="${esc(params.get('name')||'')}"></div>
+            <div><label>Email</label><input id="f-email" type="email" autocomplete="email" value="${esc(params.get('email')||'')}"></div>
+            <div><label>Phone / WhatsApp</label><input id="f-phone" type="tel" autocomplete="tel" placeholder="03xx xxxxxxx"></div>
+            <div><label>Current city</label><input id="f-city" autocomplete="address-level2"></div>
+          </div>
+          ${S.error?`<div class="err">${esc(S.error)}</div>`:''}
+          <button class="btn" id="go" ${S.busy?'disabled':''}>${S.busy?'Booking…':`Confirm ${esc(fmtDateShort(S.date))}, ${fmtTime(S.time)}`}</button>
+          <p class="note">Your details are used only to arrange this interview.</p></div>`;
+      }
+    }
+  }
+  app.innerHTML = html;
+  app.querySelectorAll('[data-pos]').forEach(b=>b.onclick=()=>{S.pos=b.dataset.pos;S.date=null;S.time=null;S.error='';render();});
+  app.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{S.date=b.dataset.date;S.time=null;render();});
+  app.querySelectorAll('[data-time]').forEach(b=>b.onclick=()=>{S.time=b.dataset.time;S.error='';render();document.getElementById('f-name')?.focus();});
+  app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{keepForm();S.mode=b.dataset.mode;render();restoreForm();});
+  const go=document.getElementById('go'); if(go) go.onclick=book;
+}
+let saved={};
+function keepForm(){ ['name','email','phone','city'].forEach(k=>{const el=document.getElementById('f-'+k); if(el) saved[k]=el.value;}); }
+function restoreForm(){ ['name','email','phone','city'].forEach(k=>{const el=document.getElementById('f-'+k); if(el&&saved[k]!=null) el.value=saved[k];}); }
+
+async function book(){
+  keepForm();
+  const name=(saved.name||'').trim(), email=(saved.email||'').trim().toLowerCase(), phone=(saved.phone||'').trim(), city=(saved.city||'').trim();
+  if(name.length<3){S.error='Please enter your full name.';render();restoreForm();return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){S.error='Please enter a valid email address.';render();restoreForm();return;}
+  if(phone.replace(/\D/g,'').length<10){S.error='Please enter a valid phone / WhatsApp number.';render();restoreForm();return;}
+  S.busy=true;S.error='';render();restoreForm();
+  try{
+    S.bookings = await loadBookings();
+    const mine = S.bookings.find(b=>b.email===email && b.status==='Booked' && b.date>=pktNow().date);
+    if(mine){ S.busy=false; S.error=`You already have an interview booked on ${fmtDate(mine.date)} at ${fmtTime(mine.time)}. If you need to change it, please reply to our email.`; render(); restoreForm(); return; }
+    const slot = (slotsFor(S.pos)[S.date]||[]).find(s=>s.time===S.time);
+    if(!slot || !slot.free.length){ S.busy=false; S.time=null; S.error=''; render(); alert('Sorry, that slot was just taken. Please choose another time.'); return; }
+    // spread load: pick the free owner with the fewest bookings that day
+    const load = o=>S.bookings.filter(b=>b.owner===o&&b.date===S.date&&b.status!=='Cancelled').length;
+    const owner = slot.free.slice().sort((a,b)=>load(a)-load(b))[0];
+    const pos = S.cfg.positions.find(p=>p.id===S.pos);
+    const key = `bk:${S.date}T${S.time}:${owner}`;
+    const rec = {date:S.date,time:S.time,owner,position:S.pos,positionName:pos.name,mode:S.mode,name,email,phone,city,status:'Booked',notes:'',createdAt:new Date().toISOString(),source:params.get('src')||'link'};
+    const chk = await sb('?key=eq.'+encodeURIComponent(key)+'&select=id');
+    if(chk.ok && (await chk.json()).length){ S.busy=false; S.time=null; render(); alert('Sorry, that slot was just taken. Please choose another time.'); return; }
+    const r = await sb('', {method:'POST', headers:Object.assign({},H,{Prefer:'return=minimal'}), body:JSON.stringify({key, value:JSON.stringify(rec)})});
+    if(!r.ok) throw new Error('save '+r.status);
+    S.done = Object.assign({key},rec); S.busy=false; render(); window.scrollTo(0,0);
+  }catch(e){ S.busy=false; S.error='Could not save your booking. Please check your internet and try again.'; render(); restoreForm(); }
+}
+
+(async function init(){
+  try{
+    [S.cfg, S.bookings] = await Promise.all([loadCfg(), loadBookings()]);
+    const p = (params.get('p')||'').toLowerCase();
+    if(S.cfg.positions.some(x=>x.id===p)) S.pos=p;
+    render();
+  }catch(e){
+    document.getElementById('app').innerHTML = '<div class="card err">Booking page could not load. Please refresh, or reply to our email and we will arrange a time.</div>';
+  }
+})();
+</script>
+</body>
+</html>

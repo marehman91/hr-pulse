@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview Bookings — TA Control Room | HR Pulse</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#141414;--red:#C1233A;--red-l:#FBE4E3;--bg:#F1F3F8;--card:#fff;--muted:#666F82;--border:#E3E6EE;--green:#2E9E5B;--green-l:#E2F5E9;--amber:#DB8A2C;--amber-l:#FBEBD6;--gray-l:#EEF0F4;--sans:'Inter',system-ui,-apple-system,sans-serif;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:13.5px;-webkit-font-smoothing:antialiased}
+  header{background:var(--ink);color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  header b{font-size:16px} header span{color:#c9ccd4;font-size:12.5px}
+  header button{background:transparent;color:#fff;border:1px solid #555;border-radius:8px;padding:6px 12px;cursor:pointer;font:600 12px var(--sans)}
+  main{max-width:1240px;margin:18px auto 60px;padding:0 16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+  h2{font-size:14.5px;margin:0 0 12px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+  .kpi{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+  .kpi .n{font-size:24px;font-weight:700} .kpi .l{color:var(--muted);font-size:12px;margin-top:2px}
+  .kpi.bad .n{color:var(--red)} .kpi.good .n{color:var(--green)}
+  table{border-collapse:collapse;width:100%}
+  th{text-align:left;font-size:11.5px;color:var(--muted);font-weight:600;padding:8px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:8px;border-bottom:1px solid var(--gray-l);vertical-align:top}
+  tr.over td{background:#fff6f6}
+  .pill{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11.5px;font-weight:600;background:var(--gray-l)}
+  .pill.Booked{background:#e7eefc;color:#2a4fa8}.pill.Selected{background:var(--green-l);color:var(--green)}.pill.Hold{background:var(--amber-l);color:#8a5410}
+  .pill.Rejected{background:#eee;color:#555}.pill.No-show{background:var(--red-l);color:var(--red)}.pill.Cancelled{background:#eee;color:#999}
+  .red{color:var(--red);font-weight:700}
+  select,input,textarea{padding:7px 9px;border:1px solid var(--border);border-radius:8px;font:13px var(--sans);background:#fff}
+  textarea{width:100%;min-height:34px}
+  .btn{background:var(--ink);color:#fff;border:none;border-radius:8px;padding:8px 14px;font:600 13px var(--sans);cursor:pointer}
+  .btn.red{background:var(--red)} .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--border)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .muted{color:var(--muted)} .small{font-size:12px}
+  .gate{max-width:460px;margin:60px auto;text-align:center}
+  .gate .card{text-align:left}
+  .who{display:grid;gap:8px}
+  .scroll{overflow-x:auto}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;display:none}
+</style>
+</head>
+<body>
+<header><div><b>Interview Bookings</b> <span>· TA control room · all times PKT</span></div><div class="row" id="hdr"></div></header>
+<main id="app"><div class="card muted">Loading…</div></main>
+<div class="toast" id="toast"></div>
+<script>
+const SB_URL = "https://envwfxcaaqgrfpqssgmm.supabase.co/rest/v1/pulse_data";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVudndmeGNhYXFncmZwcXNzZ21tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgyOTMyMzQsImV4cCI6MjEwMzg2OTIzNH0.-5kgoJoFCbCRZGD7Khg7jtUHQtDN2SZMeEa7gV93wk0";
+const H = {apikey:SB_KEY, Authorization:'Bearer '+SB_KEY, 'Content-Type':'application/json'};
+const BOOK_URL = location.href.replace(/interviews\.html.*$/,'book.html');
+const DEFAULT_CFG = {
+  positions:[{id:'structural',name:'Structural Engineer',owners:['ammarah']},{id:'trainee',name:'Trainee Civil Engineer',owners:['ahmad','mubashir']},{id:'cs',name:'Customer Success Associate',owners:['husnain']}],
+  owners:[{id:'ammarah',name:'Ammarah Ahsen',zoom:''},{id:'ahmad',name:'Syed Ahmad Ali',zoom:''},{id:'mubashir',name:'Mubashir Hussain',zoom:''},{id:'husnain',name:'Muhammad Husnain',zoom:''}],
+  startHour:15,endHour:18,slotMinutes:30,interviewMinutes:20,workDays:[1,2,3,4,5],daysAhead:10,minNoticeHours:3,blockedDates:[],
+  office:'The Value Engineering, 5th Floor, Civic Centre, Bahria Town Phase 4, Rawalpindi',mapLink:'https://maps.google.com/?q=Bahria+Town+Civic+Centre+Rawalpindi'
+};
+const STATUSES=['Booked','Selected','Hold','Rejected','No-show','Cancelled'];
+const S={cfg:null,cfgId:null,pin:null,bookings:[],role:null,me:null,f:{owner:'all',status:'all',when:'upcoming'}};
+
+async function sb(path,opt){for(let i=1;i<=4;i++){try{return await fetch(SB_URL+path,Object.assign({headers:H},opt||{}));}catch(e){if(i===4)throw e;await new Promise(s=>setTimeout(s,400*i));}}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function pktNow(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());const g=t=>p.find(x=>x.type===t).value;return{date:`${g('year')}-${g('month')}-${g('day')}`,minutes:(+g('hour')%24)*60+(+g('minute'))};}
+function fmtD(d){return new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});}
+function fmtT(t){let[h,m]=t.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return`${h}:${String(m).padStart(2,'0')} ${ap}`;}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2200);}
+function ownerName(id){return(S.cfg.owners.find(o=>o.id===id)||{name:id}).name;}
+function isOverdue(b){if(b.status!=='Booked')return false;const n=pktNow();const[h,m]=b.time.split(':').map(Number);return b.date<n.date||(b.date===n.date&&h*60+m+S.cfg.interviewMinutes+120<n.minutes);}
+function isPast(b){const n=pktNow();const[h,m]=b.time.split(':').map(Number);return b.date<n.date||(b.date===n.date&&h*60+m<n.minutes);}
+
+async function load(){
+  const [c,b,p]=await Promise.all([sb('?key=eq.booking_config&select=id,value'),sb('?key=like.bk:*&select=id,key,value&limit=5000'),sb('?key=eq.config&select=value')]);
+  if(!c.ok||!b.ok)throw new Error('load');
+  const cr=await c.json(); S.cfgId=cr.length?cr[0].id:null; S.cfg=Object.assign({},DEFAULT_CFG,cr.length?JSON.parse(cr[0].value||'{}'):{});
+  S.bookings=(await b.json()).map(x=>{try{return Object.assign({id:x.id,key:x.key},JSON.parse(x.value));}catch(e){return null;}}).filter(Boolean);
+  try{const pr=await p.json();S.pin=pr.length?(JSON.parse(pr[0].value||'{}').adminPin||null):null;}catch(e){}
+}
+async function saveCfg(){
+  const body=JSON.stringify({value:JSON.stringify(S.cfg)});
+  const r=S.cfgId?await sb('?id=eq.'+S.cfgId,{method:'PATCH',body}):await sb('',{method:'POST',headers:Object.assign({},H,{Prefer:'return=representation'}),body:JSON.stringify({key:'booking_config',value:JSON.stringify(S.cfg)})});
+  if(!r.ok)throw new Error('save');
+  if(!S.cfgId){const j=await r.json();S.cfgId=j[0].id;}
+}
+async function saveBooking(b){
+  const rec=Object.assign({},b);delete rec.id;delete rec.key;
+  const r=await sb('?id=eq.'+b.id,{method:'PATCH',body:JSON.stringify({value:JSON.stringify(rec)})});
+  if(!r.ok)throw new Error('save');
+}
+
+/* ---------- Gate ---------- */
+function gate(){
+  document.getElementById('hdr').innerHTML='';
+  const app=document.getElementById('app');
+  app.innerHTML=`<div class="gate"><h2 style="font-size:20px">Who is opening this?</h2><div class="card who">
+    ${S.cfg.owners.map(o=>`<button class="btn ghost" data-me="${o.id}">${esc(o.name)} · TA</button>`).join('')}
+    <hr style="border:none;border-top:1px solid var(--border);width:100%">
+    <label class="small muted">Admin (Lala) – Pulse admin PIN</label>
+    <div class="row"><input type="password" id="pin" placeholder="PIN" style="flex:1"><button class="btn red" id="pinbtn">Open admin view</button></div>
+    <div id="pinerr" class="small red"></div></div></div>`;
+  app.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{S.role='ta';S.me=b.dataset.me;S.f.owner=S.me;sessionStorage.setItem('veb',JSON.stringify({role:'ta',me:S.me}));render();});
+  const go=()=>{if(S.pin&&document.getElementById('pin').value===String(S.pin)){S.role='admin';sessionStorage.setItem('veb',JSON.stringify({role:'admin'}));render();}else document.getElementById('pinerr').textContent='Incorrect PIN.';};
+  document.getElementById('pinbtn').onclick=go; document.getElementById('pin').onkeydown=e=>{if(e.key==='Enter')go();};
+}
+
+/* ---------- Main view ---------- */
+function stats(list){const s={total:list.length,upcoming:0,today:0,done:0,selected:0,hold:0,rejected:0,noshow:0,cancelled:0,overdue:0};const n=pktNow().date;
+  list.forEach(b=>{if(b.status==='Booked'&&!isPast(b))s.upcoming++;if(b.date===n&&b.status!=='Cancelled')s.today++;if(['Selected','Hold','Rejected'].includes(b.status))s.done++;
+  if(b.status==='Selected')s.selected++;if(b.status==='Hold')s.hold++;if(b.status==='Rejected')s.rejected++;if(b.status==='No-show')s.noshow++;if(b.status==='Cancelled')s.cancelled++;if(isOverdue(b))s.overdue++;});return s;}
+
+function render(){
+  if(!S.role)return gate();
+  document.getElementById('hdr').innerHTML=`<span>${S.role==='admin'?'Admin view':esc(ownerName(S.me))}</span><button id="refresh">Refresh</button><button id="out">Switch user</button>`;
+  document.getElementById('out').onclick=()=>{sessionStorage.removeItem('veb');S.role=null;S.me=null;S.f.owner='all';render();};
+  document.getElementById('refresh').onclick=async()=>{await load();render();toast('Updated');};
+  const mineAll=S.role==='admin'?S.bookings:S.bookings.filter(b=>b.owner===S.me);
+  const st=stats(mineAll);
+  let h=`<div class="kpis">
+    <div class="kpi"><div class="n">${st.total}</div><div class="l">Total bookings</div></div>
+    <div class="kpi"><div class="n">${st.today}</div><div class="l">Interviews today</div></div>
+    <div class="kpi"><div class="n">${st.upcoming}</div><div class="l">Upcoming</div></div>
+    <div class="kpi good"><div class="n">${st.done}</div><div class="l">Interviewed (result logged)</div></div>
+    <div class="kpi good"><div class="n">${st.selected}</div><div class="l">Selected</div></div>
+    <div class="kpi bad"><div class="n">${st.noshow}</div><div class="l">No-shows</div></div>
+    <div class="kpi bad"><div class="n">${st.overdue}</div><div class="l">Result not updated (2h+ after slot)</div></div></div>`;
+  if(S.role==='admin'){
+    h+=`<div class="card"><h2>TA scorecard</h2><div class="scroll"><table><tr><th>Owner</th><th>Bookings</th><th>Today</th><th>Upcoming</th><th>Interviewed</th><th>Selected</th><th>Hold</th><th>Rejected</th><th>No-show</th><th>Overdue updates</th><th>Last update</th></tr>
+      ${S.cfg.owners.map(o=>{const l=S.bookings.filter(b=>b.owner===o.id);const s=stats(l);const last=l.map(b=>b.updatedAt||'').sort().pop();
+        return`<tr><td><b>${esc(o.name)}</b></td><td>${s.total}</td><td>${s.today}</td><td>${s.upcoming}</td><td>${s.done}</td><td>${s.selected}</td><td>${s.hold}</td><td>${s.rejected}</td><td>${s.noshow}</td><td class="${s.overdue?'red':''}">${s.overdue}</td><td class="small muted">${last?esc(new Date(last).toLocaleString('en-GB',{timeZone:'Asia/Karachi',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'—'}</td></tr>`;}).join('')}
+      </table></div></div>`;
+  }
+  // booking links
+  h+=`<div class="card"><h2>Booking links to send candidates</h2>${S.cfg.positions.filter(p=>S.role==='admin'||p.owners.includes(S.me)).map(p=>{const u=BOOK_URL+'?p='+p.id;return`<div class="row" style="margin-bottom:6px"><span style="min-width:210px"><b>${esc(p.name)}</b></span><input value="${esc(u)}" readonly style="flex:1;min-width:240px"><button class="btn ghost" data-copy="${esc(u)}">Copy</button></div>`;}).join('')}
+    <p class="small muted">Slots: Mon–Fri, ${fmtT(String(S.cfg.startHour).padStart(2,'0')+':00')}–${fmtT(String(S.cfg.endHour).padStart(2,'0')+':00')}, ${S.cfg.interviewMinutes}-minute interviews every ${S.cfg.slotMinutes} minutes, next ${S.cfg.daysAhead} days.</p></div>`;
+  // filters + table
+  const n=pktNow().date;
+  let list=mineAll.slice();
+  if(S.f.owner!=='all')list=list.filter(b=>b.owner===S.f.owner);
+  if(S.f.status!=='all')list=list.filter(b=>S.f.status==='overdue'?isOverdue(b):b.status===S.f.status);
+  if(S.f.when==='upcoming')list=list.filter(b=>b.date>=n||isOverdue(b));
+  if(S.f.when==='today')list=list.filter(b=>b.date===n);
+  list.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  h+=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Interviews (${list.length})</h2><div class="row">
+    ${S.role==='admin'?`<select id="f-owner"><option value="all">All owners</option>${S.cfg.owners.map(o=>`<option value="${o.id}" ${S.f.owner===o.id?'selected':''}>${esc(o.name)}</option>`).join('')}</select>`:''}
+    <select id="f-status"><option value="all">All statuses</option><option value="overdue" ${S.f.status==='overdue'?'selected':''}>Overdue update</option>${STATUSES.map(s=>`<option ${S.f.status===s?'selected':''}>${s}</option>`).join('')}</select>
+    <select id="f-when"><option value="upcoming" ${S.f.when==='upcoming'?'selected':''}>Upcoming + overdue</option><option value="today" ${S.f.when==='today'?'selected':''}>Today</option><option value="all" ${S.f.when==='all'?'selected':''}>All dates</option></select>
+    <button class="btn ghost" id="csv">Export CSV</button></div></div>
+    <div class="scroll"><table><tr><th>Date</th><th>Time</th><th>Candidate</th><th>Position</th><th>Mode</th>${S.role==='admin'?'<th>Owner</th>':''}<th>Status</th><th style="min-width:200px">Notes</th></tr>
+    ${list.length?list.map(b=>`<tr class="${isOverdue(b)?'over':''}"><td>${esc(fmtD(b.date))}</td><td>${fmtT(b.time)}</td>
+      <td><b>${esc(b.name)}</b><div class="small muted">${esc(b.email)}<br>${esc(b.phone)}${b.city?' · '+esc(b.city):''}</div></td>
+      <td>${esc(b.positionName)}</td><td class="small">${esc(b.mode)}</td>${S.role==='admin'?`<td>${esc(ownerName(b.owner))}</td>`:''}
+      <td><select data-st="${b.id}">${STATUSES.map(s=>`<option ${b.status===s?'selected':''}>${s}</option>`).join('')}</select>${isOverdue(b)?'<div class="small red">Update result</div>':''}</td>
+      <td><textarea data-nt="${b.id}" placeholder="Feedback / score">${esc(b.notes||'')}</textarea></td></tr>`).join(''):`<tr><td colspan="8" class="muted">No interviews match.</td></tr>`}
+    </table></div></div>`;
+  if(S.role==='admin'){
+    h+=`<div class="card"><h2>Settings</h2><p class="small muted">Zoom personal meeting link of each owner (shown to candidates who book online).</p>
+      ${S.cfg.owners.map(o=>`<div class="row" style="margin-bottom:6px"><span style="min-width:170px">${esc(o.name)}</span><input data-zoom="${o.id}" value="${esc(o.zoom||'')}" placeholder="https://zoom.us/j/..." style="flex:1"></div>`).join('')}
+      <div class="row" style="margin-top:10px"><span style="min-width:170px">Blocked dates</span><input id="blk" value="${esc(S.cfg.blockedDates.join(', '))}" placeholder="2026-12-25, ..." style="flex:1"></div>
+      <div class="row" style="margin-top:10px"><span style="min-width:170px">Hours (24h)</span><input id="sh" type="number" min="8" max="23" value="${S.cfg.startHour}" style="width:80px"> to <input id="eh" type="number" min="9" max="24" value="${S.cfg.endHour}" style="width:80px"></div>
+      <button class="btn red" id="savecfg" style="margin-top:12px">Save settings</button></div>`;
+  }
+  const app=document.getElementById('app');app.innerHTML=h;
+  app.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(b.dataset.copy).then(()=>toast('Link copied'));});
+  const fo=document.getElementById('f-owner');if(fo)fo.onchange=()=>{S.f.owner=fo.value;render();};
+  document.getElementById('f-status').onchange=e=>{S.f.status=e.target.value;render();};
+  document.getElementById('f-when').onchange=e=>{S.f.when=e.target.value;render();};
+  document.getElementById('csv').onclick=()=>{const rows=[['Date','Time','Name','Email','Phone','City','Position','Mode','Owner','Status','Notes','Booked at']].concat(list.map(b=>[b.date,b.time,b.name,b.email,b.phone,b.city,b.positionName,b.mode,ownerName(b.owner),b.status,b.notes,b.createdAt]));
+    const csv=rows.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='VE_interview_bookings.csv';a.click();};
+  app.querySelectorAll('[data-st]').forEach(el=>el.onchange=async()=>{const b=S.bookings.find(x=>String(x.id)===el.dataset.st);const old=b.status;b.status=el.value;b.updatedAt=new Date().toISOString();b.updatedBy=S.role==='admin'?'admin':S.me;
+    try{await saveBooking(b);toast('Saved');render();}catch(e){b.status=old;toast('Could not save – try again');render();}});
+  app.querySelectorAll('[data-nt]').forEach(el=>el.onchange=async()=>{const b=S.bookings.find(x=>String(x.id)===el.dataset.nt);b.notes=el.value;b.updatedAt=new Date().toISOString();b.updatedBy=S.role==='admin'?'admin':S.me;
+    try{await saveBooking(b);toast('Saved');}catch(e){toast('Could not save – try again');}});
+  const sc=document.getElementById('savecfg');if(sc)sc.onclick=async()=>{app.querySelectorAll('[data-zoom]').forEach(i=>{const o=S.cfg.owners.find(x=>x.id===i.dataset.zoom);o.zoom=i.value.trim();});
+    S.cfg.blockedDates=document.getElementById('blk').value.split(/[,\s]+/).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));
+    const sh=+document.getElementById('sh').value,eh=+document.getElementById('eh').value;if(sh<eh){S.cfg.startHour=sh;S.cfg.endHour=eh;}
+    try{await saveCfg();toast('Settings saved');render();}catch(e){toast('Could not save settings');}};
+}
+
+(async function(){
+  try{await load();}catch(e){document.getElementById('app').innerHTML='<div class="card red">Could not load data. Check internet and refresh.</div>';return;}
+  try{const s=JSON.parse(sessionStorage.getItem('veb')||'null');if(s){S.role=s.role;S.me=s.me||null;if(S.me)S.f.owner=S.me;}}catch(e){}
+  render();
+  setInterval(async()=>{if(document.activeElement&&/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName))return;try{await load();render();}catch(e){}},120000);
+})();
+</script>
+</body>
+</html>
