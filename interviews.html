@@ -52,7 +52,7 @@ const BOOK_URL = location.href.replace(/interviews\.html.*$/,'book.html');
 const DEFAULT_CFG = {
   positions:[{id:'structural',name:'Structural Engineer',owners:['ammarah']},{id:'trainee',name:'Trainee Civil Engineer',owners:['ahmad','mubashir']},{id:'cs',name:'Customer Success Associate',owners:['husnain']}],
   owners:[{id:'ammarah',name:'Ammarah Ahsen',zoom:''},{id:'ahmad',name:'Syed Ahmad Ali',zoom:''},{id:'mubashir',name:'Mubashir Hussain',zoom:''},{id:'husnain',name:'Muhammad Husnain',zoom:''}],
-  startHour:15,endHour:18,slotMinutes:30,interviewMinutes:20,workDays:[1,2,3,4,5],daysAhead:10,minNoticeHours:3,blockedDates:[],
+  startHour:18,endHour:27,slotMinutes:30,interviewMinutes:20,workDays:[1,2,3,4,5],daysAhead:10,minNoticeHours:3,blockedDates:[],
   office:'The Value Engineering, 5th Floor, Civic Centre, Bahria Town Phase 4, Rawalpindi',mapLink:'https://maps.google.com/?q=Bahria+Town+Civic+Centre+Rawalpindi'
 };
 const STATUSES=['Booked','Selected','Hold','Rejected','No-show','Cancelled'];
@@ -130,7 +130,7 @@ function render(){
   }
   // booking links
   h+=`<div class="card"><h2>Booking links to send candidates</h2>${S.cfg.positions.filter(p=>S.role==='admin'||p.owners.includes(S.me)).map(p=>{const u=BOOK_URL+'?p='+p.id;return`<div class="row" style="margin-bottom:6px"><span style="min-width:210px"><b>${esc(p.name)}</b></span><input value="${esc(u)}" readonly style="flex:1;min-width:240px"><button class="btn ghost" data-copy="${esc(u)}">Copy</button></div>`;}).join('')}
-    <p class="small muted">Slots: Mon–Fri, ${fmtT(String(S.cfg.startHour).padStart(2,'0')+':00')}–${fmtT(String(S.cfg.endHour).padStart(2,'0')+':00')}, ${S.cfg.interviewMinutes}-minute interviews every ${S.cfg.slotMinutes} minutes, next ${S.cfg.daysAhead} days.</p></div>`;
+    <p class="small muted">Slots: shifts starting Mon–Fri, ${fmtT(String(S.cfg.startHour%24).padStart(2,'0')+':00')}–${fmtT(String(S.cfg.endHour%24).padStart(2,'0')+':00')}${S.cfg.endHour>24?' (next day)':''}, ${S.cfg.interviewMinutes}-minute interviews every ${S.cfg.slotMinutes} minutes, next ${S.cfg.daysAhead} days.</p></div>`;
   // filters + table
   const n=pktNow().date;
   let list=mineAll.slice();
@@ -155,7 +155,7 @@ function render(){
     h+=`<div class="card"><h2>Settings</h2><p class="small muted">Zoom personal meeting link of each owner (shown to candidates who book online).</p>
       ${S.cfg.owners.map(o=>`<div class="row" style="margin-bottom:6px"><span style="min-width:170px">${esc(o.name)}</span><input data-zoom="${o.id}" value="${esc(o.zoom||'')}" placeholder="https://zoom.us/j/..." style="flex:1"></div>`).join('')}
       <div class="row" style="margin-top:10px"><span style="min-width:170px">Blocked dates</span><input id="blk" value="${esc(S.cfg.blockedDates.join(', '))}" placeholder="2026-12-25, ..." style="flex:1"></div>
-      <div class="row" style="margin-top:10px"><span style="min-width:170px">Hours (24h)</span><input id="sh" type="number" min="8" max="23" value="${S.cfg.startHour}" style="width:80px"> to <input id="eh" type="number" min="9" max="24" value="${S.cfg.endHour}" style="width:80px"></div>
+      <div class="row" style="margin-top:10px"><span style="min-width:170px">Shift hours (24h; past midnight = 24+, e.g. 27 = 3 AM)</span><input id="sh" type="number" min="0" max="23" value="${S.cfg.startHour}" style="width:80px"> to <input id="eh" type="number" min="1" max="32" value="${S.cfg.endHour}" style="width:80px"></div>
       <button class="btn red" id="savecfg" style="margin-top:12px">Save settings</button></div>`;
   }
   const app=document.getElementById('app');app.innerHTML=h;

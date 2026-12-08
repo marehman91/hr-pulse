@@ -46,7 +46,7 @@
 <header><div class="wrap">
   <small>The Value Engineering · Careers</small>
   <h1>Book your interview</h1>
-  <p>Pick a time that suits you. All times are Pakistan time (PKT). It takes less than a minute.</p>
+  <p>Pick a time that suits you. All times are Pakistan time (PKT); our office works 6:00 PM – 3:00 AM. It takes less than a minute.</p>
 </div></header>
 <main id="app"><div class="card empty">Loading available slots…</div></main>
 <footer>The Value Engineering · 5th Floor, Civic Centre, Bahria Town Phase 4, Rawalpindi</footer>
@@ -69,7 +69,7 @@ const DEFAULT_CFG = {
     {id:'mubashir', name:'Mubashir Hussain', zoom:''},
     {id:'husnain', name:'Muhammad Husnain', zoom:''}
   ],
-  startHour:15, endHour:18, slotMinutes:30, interviewMinutes:20,
+  startHour:18, endHour:27, slotMinutes:30, interviewMinutes:20,
   workDays:[1,2,3,4,5], daysAhead:10, minNoticeHours:3, blockedDates:[],
   office:'The Value Engineering, 5th Floor, Civic Centre, Bahria Town Phase 4, Rawalpindi',
   mapLink:'https://maps.google.com/?q=Bahria+Town+Civic+Centre+Rawalpindi'
@@ -115,15 +115,19 @@ function slotsFor(posId){
   const pos = S.cfg.positions.find(p=>p.id===posId); if(!pos) return {};
   const now = pktNow(); const out = {};
   const taken = {}; S.bookings.filter(b=>b.status!=='Cancelled').forEach(b=>{ taken[b.date+' '+b.time+' '+b.owner]=1; });
-  for(let i=0;i<=S.cfg.daysAhead;i++){
+  // Shift-based: a shift starts on a work day at startHour and may run past midnight (endHour > 24 = next day).
+  const nowAbs = (d,mins)=>{ let dd=d, mm=mins; while(mm>=1440){dd=addDays(dd,1);mm-=1440;} return dd+' '+String(Math.floor(mm/60)).padStart(2,'0')+':'+String(mm%60).padStart(2,'0'); };
+  const cutoff = nowAbs(now.date, now.minutes + S.cfg.minNoticeHours*60);
+  for(let i=-1;i<=S.cfg.daysAhead;i++){
     const d = addDays(now.date,i);
     if(!S.cfg.workDays.includes(dow(d)) || S.cfg.blockedDates.includes(d)) continue;
     const list=[];
     for(let m=S.cfg.startHour*60; m+S.cfg.interviewMinutes<=S.cfg.endHour*60; m+=S.cfg.slotMinutes){
-      if(i===0 && m < now.minutes + S.cfg.minNoticeHours*60) continue;
-      const t = String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-      const free = pos.owners.filter(o=>!taken[d+' '+t+' '+o]);
-      list.push({time:t, free});
+      const real = nowAbs(d, m); // "YYYY-MM-DD HH:MM" actual calendar date/time
+      if(real < cutoff) continue;
+      const [rd, t] = real.split(' ');
+      const free = pos.owners.filter(o=>!taken[rd+' '+t+' '+o]);
+      list.push({time:t, date:rd, nextDay: rd!==d, free});
     }
     if(list.some(s=>s.free.length)) out[d]=list;
   }
@@ -164,8 +168,8 @@ function render(){
     if(!days.length){ html += `<div class="card empty">All slots for this position are booked right now. Please check again tomorrow or reply to our email and we will arrange a time.</div>`; }
     else{
       if(!S.date || !slots[S.date]) S.date = days[0];
-      html += `<div class="card"><div class="step">Step 2</div><h2>Choose a day</h2><div class="opts">${days.map(d=>`<button class="opt ${S.date===d?'on':''}" data-date="${d}">${esc(fmtDateShort(d))}<span class="sub">${slots[d].filter(s=>s.free.length).length} slots free</span></button>`).join('')}</div>
-        <div class="step" style="margin-top:18px">Step 3</div><h2>Choose a time (PKT)</h2><div class="opts">${slots[S.date].map(s=>`<button class="opt ${S.time===s.time?'on':''}" data-time="${s.time}" ${s.free.length?'':'disabled'}>${fmtTime(s.time)}</button>`).join('')}</div></div>`;
+      html += `<div class="card"><div class="step">Step 2</div><h2>Choose a day</h2><div class="opts">${days.map(d=>`<button class="opt ${S.date===d?'on':''}" data-date="${d}">${esc(fmtDateShort(d))}<span class="sub">evening · ${slots[d].filter(s=>s.free.length).length} slots free</span></button>`).join('')}</div>
+        <div class="step" style="margin-top:18px">Step 3</div><h2>Choose a time (PKT)</h2><div class="opts">${slots[S.date].map(s=>`<button class="opt ${S.time===s.time?'on':''}" data-time="${s.time}" ${s.free.length?'':'disabled'}>${fmtTime(s.time)}${s.nextDay?`<span class="sub">${esc(fmtDateShort(s.date))}</span>`:''}</button>`).join('')}</div><p class="note">Our office hours are ${fmtTime(String(S.cfg.startHour%24).padStart(2,'0')+':00')} – ${fmtTime(String(S.cfg.endHour%24).padStart(2,'0')+':00')} PKT. Slots after midnight fall on the next calendar date, shown under the time.</p></div>`;
       if(S.time){
         html += `<div class="card"><div class="step">Step 4</div><h2>Your details</h2>
           <div class="opts">${['Online (Zoom)','On-site (Rawalpindi office)'].map(m=>`<button class="opt ${S.mode===m?'on':''}" data-mode="${m}">${m}</button>`).join('')}</div>
@@ -176,7 +180,7 @@ function render(){
             <div><label>Current city</label><input id="f-city" autocomplete="address-level2"></div>
           </div>
           ${S.error?`<div class="err">${esc(S.error)}</div>`:''}
-          <button class="btn" id="go" ${S.busy?'disabled':''}>${S.busy?'Booking…':`Confirm ${esc(fmtDateShort(S.date))}, ${fmtTime(S.time)}`}</button>
+          <button class="btn" id="go" ${S.busy?'disabled':''}>${S.busy?'Booking…':`Confirm ${esc(fmtDateShort(((slotsFor(S.pos)[S.date]||[]).find(x=>x.time===S.time)||{date:S.date}).date))}, ${fmtTime(S.time)}`}</button>
           <p class="note">Your details are used only to arrange this interview.</p></div>`;
       }
     }
@@ -201,16 +205,17 @@ async function book(){
   S.busy=true;S.error='';render();restoreForm();
   try{
     S.bookings = await loadBookings();
-    const mine = S.bookings.find(b=>b.email===email && b.status==='Booked' && b.date>=pktNow().date);
+    const mine = S.bookings.find(b=>b.email===email && b.status==='Booked' && b.date>=addDays(pktNow().date,-1));
     if(mine){ S.busy=false; S.error=`You already have an interview booked on ${fmtDate(mine.date)} at ${fmtTime(mine.time)}. If you need to change it, please reply to our email.`; render(); restoreForm(); return; }
     const slot = (slotsFor(S.pos)[S.date]||[]).find(s=>s.time===S.time);
     if(!slot || !slot.free.length){ S.busy=false; S.time=null; S.error=''; render(); alert('Sorry, that slot was just taken. Please choose another time.'); return; }
     // spread load: pick the free owner with the fewest bookings that day
-    const load = o=>S.bookings.filter(b=>b.owner===o&&b.date===S.date&&b.status!=='Cancelled').length;
+    const realDate = slot.date;
+    const load = o=>S.bookings.filter(b=>b.owner===o&&b.date===realDate&&b.status!=='Cancelled').length;
     const owner = slot.free.slice().sort((a,b)=>load(a)-load(b))[0];
     const pos = S.cfg.positions.find(p=>p.id===S.pos);
-    const key = `bk:${S.date}T${S.time}:${owner}`;
-    const rec = {date:S.date,time:S.time,owner,position:S.pos,positionName:pos.name,mode:S.mode,name,email,phone,city,status:'Booked',notes:'',createdAt:new Date().toISOString(),source:params.get('src')||'link'};
+    const key = `bk:${realDate}T${S.time}:${owner}`;
+    const rec = {date:realDate,shiftDate:S.date,time:S.time,owner,position:S.pos,positionName:pos.name,mode:S.mode,name,email,phone,city,status:'Booked',notes:'',createdAt:new Date().toISOString(),source:params.get('src')||'link'};
     const chk = await sb('?key=eq.'+encodeURIComponent(key)+'&select=id');
     if(chk.ok && (await chk.json()).length){ S.busy=false; S.time=null; render(); alert('Sorry, that slot was just taken. Please choose another time.'); return; }
     const r = await sb('', {method:'POST', headers:Object.assign({},H,{Prefer:'return=minimal'}), body:JSON.stringify({key, value:JSON.stringify(rec)})});
