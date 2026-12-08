@@ -55,6 +55,18 @@ const DEFAULT_CFG = {
   startHour:18,endHour:27,slotMinutes:30,interviewMinutes:20,workDays:[1,2,3,4,5],daysAhead:10,minNoticeHours:3,blockedDates:[],
   office:'The Value Engineering, 5th Floor, Civic Centre, Bahria Town Phase 4, Rawalpindi',mapLink:'https://maps.google.com/?q=Bahria+Town+Civic+Centre+Rawalpindi'
 };
+
+const GUIDE=`<div class="card" id="guide"><h2>How to use this – TA daily routine</h2>
+<ol style="line-height:1.7;margin:0;padding-left:20px">
+<li><b>Start of shift (6:00 PM):</b> open this page, choose your name, set the filter to <b>Today</b> and check who is coming.</li>
+<li><b>New candidates:</b> never fix times by hand. Press <b>Copy</b> next to your position and send the booking link by email or WhatsApp. If a candidate cannot use the link, open the link yourself and book on their behalf with their details, so the interview is still in the system.</li>
+<li><b>30 minutes before each interview:</b> send the candidate a WhatsApp reminder (number is in the list). For online interviews, make sure Lala has your Zoom link.</li>
+<li><b>During the interview:</b> write your notes in the <b>Notes</b> box – score out of 10, strengths, concerns.</li>
+<li><b>Within 2 hours after the slot:</b> set the status to Selected, Hold, Rejected or No-show. Rows not updated turn <span class="red">red</span> and show on Lala's dashboard.</li>
+<li><b>Reschedule or cancel:</b> set the old booking to <b>Cancelled</b> (this frees the slot) and send the booking link again.</li>
+<li><b>Before you leave:</b> set the status filter to <b>Overdue update</b> – it must be empty.</li>
+</ol>
+<p class="small muted" style="margin-top:10px">Rule: only what is in this system counts. Interviews arranged outside it do not show in your record.</p></div>`;
 const STATUSES=['Booked','Selected','Hold','Rejected','No-show','Cancelled'];
 const S={cfg:null,cfgId:null,pin:null,bookings:[],role:null,me:null,f:{owner:'all',status:'all',when:'upcoming'}};
 
@@ -109,12 +121,13 @@ function stats(list){const s={total:list.length,upcoming:0,today:0,done:0,select
 
 function render(){
   if(!S.role)return gate();
-  document.getElementById('hdr').innerHTML=`<span>${S.role==='admin'?'Admin view':esc(ownerName(S.me))}</span><button id="refresh">Refresh</button><button id="out">Switch user</button>`;
+  document.getElementById('hdr').innerHTML=`<span>${S.role==='admin'?'Admin view':esc(ownerName(S.me))}</span><button id="guidebtn">Guide</button><button id="refresh">Refresh</button><button id="out">Switch user</button>`;
   document.getElementById('out').onclick=()=>{sessionStorage.removeItem('veb');S.role=null;S.me=null;S.f.owner='all';render();};
+  document.getElementById('guidebtn').onclick=()=>{S.showGuide=!S.showGuide;render();};
   document.getElementById('refresh').onclick=async()=>{await load();render();toast('Updated');};
   const mineAll=S.role==='admin'?S.bookings:S.bookings.filter(b=>b.owner===S.me);
   const st=stats(mineAll);
-  let h=`<div class="kpis">
+  let h=(S.showGuide||(S.role==='ta'&&!localStorage.getItem('veGuideSeen_'+S.me))?GUIDE:'')+`<div class="kpis">
     <div class="kpi"><div class="n">${st.total}</div><div class="l">Total bookings</div></div>
     <div class="kpi"><div class="n">${st.today}</div><div class="l">Interviews today</div></div>
     <div class="kpi"><div class="n">${st.upcoming}</div><div class="l">Upcoming</div></div>
@@ -159,6 +172,7 @@ function render(){
       <button class="btn red" id="savecfg" style="margin-top:12px">Save settings</button></div>`;
   }
   const app=document.getElementById('app');app.innerHTML=h;
+  try{if(S.role==='ta')localStorage.setItem('veGuideSeen_'+S.me,'1');}catch(e){}
   app.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(b.dataset.copy).then(()=>toast('Link copied'));});
   const fo=document.getElementById('f-owner');if(fo)fo.onchange=()=>{S.f.owner=fo.value;render();};
   document.getElementById('f-status').onchange=e=>{S.f.status=e.target.value;render();};
